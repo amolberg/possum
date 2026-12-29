@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- Monitors in standby go dark again faster when the mouse is moved
+
 ## 0.3.0
 
 - Support for all devices that OpenRGB 1.0 or later can control

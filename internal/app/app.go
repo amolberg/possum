@@ -282,7 +282,8 @@ func (a *App) Watch(ctx context.Context, wakeAfter time.Duration) error {
 	if wakeAfter > 0 {
 		time.AfterFunc(wakeAfter, func() { wake <- struct{}{} })
 	}
-	recheck := time.NewTicker(2 * time.Second)
+	// Often enough to beat most monitors, which need a second to light up.
+	recheck := time.NewTicker(300 * time.Millisecond)
 	defer recheck.Stop()
 	for {
 		select {
