@@ -2,6 +2,7 @@
 package config
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -9,7 +10,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/BurntSushi/toml"
@@ -31,6 +31,11 @@ type Config struct {
 	Lock bool `toml:"lock"`
 	// Monitors is false to leave all monitors on, whatever Devices says.
 	Monitors bool `toml:"monitors"`
+	// OpenRGB also controls devices through OpenRGB, if it is installed.
+	OpenRGB bool `toml:"openrgb"`
+	// OpenRGBProfile is loaded when waking up. Without it, devices go back to
+	// what OpenRGB believes they showed before.
+	OpenRGBProfile string `toml:"openrgb_profile"`
 	// Devices holds choices that differ from Dark, by device ID or monitor
 	// connector (see "possum devices").
 	Devices map[string]Choice `toml:"devices"`
@@ -60,7 +65,7 @@ func Load() (Config, error) {
 }
 
 func load(path string) (Config, error) {
-	cfg := Config{Lock: true, Monitors: true}
+	cfg := Config{Lock: true, Monitors: true, OpenRGB: true}
 	meta, err := toml.DecodeFile(path, &cfg)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return cfg, fmt.Errorf("%s: %w", path, err)
@@ -107,15 +112,25 @@ func (c Config) encode() []byte {
 lock = %v
 # Turn monitors off.
 monitors = %v
+# Also turn off devices that only OpenRGB can control.
+openrgb = %v
+# OpenRGB profile to load when waking up, or empty.
+openrgb_profile = %s
 
 # Exceptions, by the names that "possum devices" shows: "leave" keeps something
 # as it is, "standby" is a gentler way to turn a monitor off.
 [devices]
-`, c.Lock, c.Monitors)
+`, c.Lock, c.Monitors, c.OpenRGB, quote(c.OpenRGBProfile))
 	for _, id := range slices.Sorted(maps.Keys(c.Devices)) {
 		if c.Devices[id] != Dark {
-			fmt.Fprintf(&b, "%s = %s\n", strconv.Quote(id), strconv.Quote(string(c.Devices[id])))
+			fmt.Fprintf(&b, "%s = %s\n", quote(id), quote(string(c.Devices[id])))
 		}
 	}
 	return []byte(b.String())
+}
+
+// quote makes a TOML string, which has the same escapes as JSON.
+func quote(s string) string {
+	b, _ := json.Marshal(s)
+	return string(b)
 }

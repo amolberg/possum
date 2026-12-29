@@ -56,8 +56,9 @@ and while the PC is shut down. `possum lights on` brings back a rainbow effect.
 | `streamdeck` | Elgato Stream Deck, with or without StreamController | tested on MK.2 with StreamController |
 | `arctis` | SteelSeries Arctis Nova Pro base station screen | |
 
-Other keyboards, mice and peripherals are listed by `possum devices`, but
-possum can't control them yet.
+Everything else that [OpenRGB](https://openrgb.org) supports works through it:
+hundreds of keyboards, mice, headsets, memory modules, fans, LED strips,
+motherboards and graphics cards. See [OpenRGB](#openrgb).
 
 Monitors are powered off through DDC/CI if they can be woken that way, on any
 desktop. Others are put in standby, which currently needs KDE Plasma on Wayland
@@ -66,6 +67,24 @@ only support standby stay on too.
 
 Lights without a software switch stay on: the case's power LED, network port
 LEDs, and the power LEDs of some USB devices.
+
+## OpenRGB
+
+Install OpenRGB 1.0 or later and possum uses it for all devices that it has no
+driver of its own for. There is nothing to set up, but some things to know:
+
+- **Getting your lights back.** Most devices can't tell what they are showing,
+  so possum may not know what to restore. `possum devices` says which ones. To be
+  sure, save a profile in OpenRGB and run `possum set openrgb-profile NAME`, or
+  choose it in the settings window. It is loaded when the PC wakes up.
+- **OpenRGB's server.** If you run it, possum uses it and knows exactly what to
+  restore. Otherwise possum runs its own while the PC plays dead, with a copy of
+  your OpenRGB settings.
+- **Room lights** such as Philips Hue are left alone.
+- `possum set openrgb off` turns this off.
+
+This has been tested with a few real devices and OpenRGB's pretend ones. Please
+report what works and what doesn't.
 
 ## Install
 
@@ -93,7 +112,6 @@ restarted while playing dead.
 ## Roadmap
 
 - Viewing the desktop remotely while the PC plays dead
-- Many more keyboards, mice and other devices, through OpenRGB
 - Standby on GNOME and other desktops
 - Packages for the AUR and Debian
 

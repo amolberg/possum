@@ -68,7 +68,10 @@ func findMSIGPU() []Device {
 }
 
 func (g *MSIGPU) Info() Info {
-	return Info{"msi-gpu", hardware.GraphicsCard, g.name, "lighting", g.card}
+	return Info{
+		ID: "msi-gpu", Kind: hardware.GraphicsCard, Name: g.name, Light: "lighting",
+		Path: g.card, Node: g.bus, OpenRGB: []string{g.name},
+	}
 }
 
 func (g *MSIGPU) Access() error { return checkAccess(g.bus) }

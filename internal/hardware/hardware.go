@@ -22,12 +22,17 @@ const (
 	Mouse        Kind = "Mouse"
 	Audio        Kind = "Audio"
 	Camera       Kind = "Camera"
+	Memory       Kind = "Memory"
+	Cooling      Kind = "Cooling"
+	LEDStrip     Kind = "LED strip"
 	Other        Kind = "Other"
 	Monitor      Kind = "Monitor"
 )
 
 // Kinds lists all kinds in display order.
-var Kinds = []Kind{Motherboard, GraphicsCard, Keyboard, Mouse, Audio, Camera, Other, Monitor}
+var Kinds = []Kind{
+	Motherboard, GraphicsCard, Memory, Cooling, LEDStrip, Keyboard, Mouse, Audio, Camera, Other, Monitor,
+}
 
 // Device is one piece of hardware.
 type Device struct {

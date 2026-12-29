@@ -6,7 +6,7 @@ DATADIR  = $(PREFIX)/share
 
 export CGO_ENABLED = 0
 
-.PHONY: build test install package clean
+.PHONY: build test test-openrgb install package clean
 
 build:
 	go build -trimpath -ldflags "-s -w -X main.version=$(VERSION) -X main.windowScript=$(DATADIR)/possum/possum-settings.py" -o build/possum ./cmd/possum
@@ -17,6 +17,10 @@ build:
 test:
 	go vet ./...
 	go test ./...
+
+# Uses the pretend devices that OpenRGB has for debugging.
+test-openrgb:
+	POSSUM_TEST_OPENRGB=1 go test -count=1 ./internal/app ./internal/openrgb
 
 install: build
 	install -Dm755 build/possum "$(DESTDIR)$(BINDIR)/possum"

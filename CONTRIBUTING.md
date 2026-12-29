@@ -21,6 +21,7 @@ go through a branch.
 | `internal/app` | the order in which things happen when going dark and waking up |
 | `internal/device` | one driver per kind of device |
 | `internal/display` | monitors |
+| `internal/openrgb` | client for OpenRGB's SDK protocol, and its server |
 | `internal/hardware` | finds all hardware, supported or not |
 | `internal/session` | lock screen and suspend, through systemd-logind |
 | `internal/state` | what to restore, saved on disk |
@@ -29,6 +30,10 @@ go through a branch.
 | `packaging` | desktop entry, icon, udev rules, service, PKGBUILD |
 
 ## Adding a device
+
+Check first whether OpenRGB supports it, as it then works already. A driver of
+its own is worth it for devices that OpenRGB doesn't know, can't turn off, or
+can't restore. List the OpenRGB detectors it replaces in `Info`.
 
 1. Implement `Device` in a new file in `internal/device`, or `Decorative` if it
    is purely for looks, and add its finder to `finders` in `device.go`.
@@ -52,5 +57,6 @@ hand.
 
 ## Testing
 
-`make test` runs without any hardware. Try real hardware with
+`make test` runs without any hardware. `make test-openrgb` goes through sleeping
+and waking with a real OpenRGB server and pretend devices. Try real hardware with
 `possum sleep --for 20s`, which wakes up by itself.

@@ -12,6 +12,7 @@ import (
 
 	"github.com/amolberg/possum/internal/app"
 	"github.com/amolberg/possum/internal/config"
+	"github.com/amolberg/possum/internal/openrgb"
 )
 
 const (
@@ -61,6 +62,9 @@ func printDevices(w io.Writer, o app.Overview, color bool) {
 	}
 	fmt.Fprintf(w, "\n%s goes dark   %s left on by you   %s stays on, see reason   %s not supported\n\n",
 		paint(green, "●"), paint(yellow, "○"), paint(red, "✗"), paint(gray, "–"))
+	if o.OpenRGB.Error != "" {
+		fmt.Fprintln(w, paint(red, o.OpenRGB.Error))
+	}
 	for _, limitation := range o.Limitations {
 		fmt.Fprintln(w, paint(gray, limitation))
 	}
@@ -85,12 +89,20 @@ func printSettings(w io.Writer, possum *app.App) {
 		return no
 	}
 	cfg := possum.Config
-	fmt.Fprintf(w, "%-10s  %-5s  %s\n", "lock", word(cfg.Lock, "on", "off"),
+	fmt.Fprintf(w, "%-15s  %-5s  %s\n", "lock", word(cfg.Lock, "on", "off"),
 		"on: lock the session, typing the password wakes the PC   off: only \"possum wake\" does")
-	fmt.Fprintf(w, "%-10s  %-5s  %s\n", "monitors", word(cfg.Monitors, "dark", "leave"), "dark: turn monitors off   leave: keep all of them on")
+	fmt.Fprintf(w, "%-15s  %-5s  %s\n", "monitors", word(cfg.Monitors, "dark", "leave"), "dark: turn monitors off   leave: keep all of them on")
+	if openrgb.Installed() {
+		fmt.Fprintf(w, "%-15s  %-5s  %s\n", "openrgb", word(cfg.OpenRGB, "on", "off"), "on: also turn off devices that only OpenRGB can control")
+		profile := cfg.OpenRGBProfile
+		if profile == "" {
+			profile = "none"
+		}
+		fmt.Fprintf(w, "%-15s  %-5s  %s\n", "openrgb-profile", profile, "the OpenRGB profile to load when waking up")
+	}
 	for _, id := range slices.Sorted(maps.Keys(cfg.Devices)) {
 		if choice := cfg.Devices[id]; choice != config.Dark {
-			fmt.Fprintf(w, "%-10s  %-5s\n", id, choice)
+			fmt.Fprintf(w, "%-15s  %-5s\n", id, choice)
 		}
 	}
 	fmt.Fprintln(w, "\nEverything else goes dark. \"possum devices\" lists the names you can set.")

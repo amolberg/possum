@@ -49,7 +49,10 @@ func findDygma() []Device {
 }
 
 func (d *Dygma) Info() Info {
-	return Info{"dygma", hardware.Keyboard, hardware.USBName(d.usb), "key lighting", d.usb}
+	return Info{
+		ID: "dygma", Kind: hardware.Keyboard, Name: hardware.USBName(d.usb), Light: "key lighting",
+		Path: d.usb, Node: d.tty, OpenRGB: []string{"Dygma Raise"},
+	}
 }
 
 func (d *Dygma) Access() error { return checkAccess(d.tty) }

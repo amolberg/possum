@@ -10,6 +10,7 @@ Kirigami.ApplicationWindow {
     required property var possum
 
     readonly property var overview: possum.overview
+    readonly property var openrgb: overview.openrgb ?? ({})
     readonly property bool loaded: overview.hardware !== undefined
     readonly property var hardware: loaded ? overview.hardware : []
     readonly property var devices: hardware.filter(item => item.id && item.kind !== "Monitor")
@@ -228,7 +229,42 @@ Kirigami.ApplicationWindow {
         }
 
         FormCard.FormHeader {
-            title: "Not supported yet"
+            title: "OpenRGB"
+            visible: root.loaded
+        }
+        FormCard.FormCard {
+            visible: root.loaded
+
+            FormCard.FormSwitchDelegate {
+                text: "Use OpenRGB for more devices"
+                description: root.openrgb.installed
+                    ? "Controls keyboards, mice, memory, fans and more that possum has no driver for"
+                    : "OpenRGB is not installed. With it, possum can control many more devices."
+                enabled: root.openrgb.installed === true
+                checked: root.openrgb.installed === true && root.openrgb.enabled === true
+                onToggled: root.possum.set("openrgb", checked ? "on" : "off")
+            }
+            FormCard.FormComboBoxDelegate {
+                readonly property var profiles: root.openrgb.profiles ?? []
+
+                visible: root.openrgb.installed === true && root.openrgb.enabled === true
+                text: "Lights after waking up"
+                description: "OpenRGB often can’t tell how a device was lit. Save a profile in OpenRGB and choose it here to get your lights back for certain."
+                model: ["As before, if known"].concat(profiles)
+                currentIndex: profiles.indexOf(root.openrgb.profile) + 1
+                onActivated: index => root.possum.set("openrgb-profile", index === 0 ? "none" : profiles[index - 1])
+            }
+            FormCard.FormTextDelegate {
+                visible: (root.openrgb.error ?? "") !== ""
+                leading: StatusDot { status: "blocked" }
+                text: "OpenRGB does not work"
+                description: root.openrgb.error ?? ""
+                descriptionItem.wrapMode: Text.WordWrap
+            }
+        }
+
+        FormCard.FormHeader {
+            title: "Not supported"
             visible: root.unsupported.length > 0
         }
         FormCard.FormCard {
@@ -246,7 +282,7 @@ Kirigami.ApplicationWindow {
                 }
             }
             FormCard.FormSectionText {
-                text: "If these have lights, they stay on."
+                text: root.openrgb.installed ? "If these have lights, they stay on." : "If these have lights, they stay on. Installing OpenRGB may help."
             }
         }
 
