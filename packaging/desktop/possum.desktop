@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Play Dead
+Comment=Turn off all lights and monitors while the PC keeps running
+Exec=@BINDIR@/possum sleep --confirm
+Icon=possum
+Categories=Utility;
+Keywords=sleep;lights;rgb;monitor;stealth;
+StartupNotify=false
+Terminal=false

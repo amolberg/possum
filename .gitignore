@@ -1,0 +1,3 @@
+/build/
+/packaging/aur/possum/
+*.pkg.tar.zst

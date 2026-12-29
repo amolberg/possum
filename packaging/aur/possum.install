@@ -1,0 +1,10 @@
+post_install() {
+  udevadm control --reload
+  udevadm trigger --action=add --subsystem-match=hidraw --subsystem-match=tty
+  echo 'Run "systemctl --user enable --now possum.service" to finish the setup.'
+}
+
+post_upgrade() {
+  udevadm control --reload
+  udevadm trigger --action=add --subsystem-match=hidraw --subsystem-match=tty
+}

@@ -1,0 +1,41 @@
+# Maintainer: amolberg
+pkgname=possum-git
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Make a running PC look like it is off: no lights, no monitors, still reachable'
+arch=(x86_64 aarch64)
+url='https://github.com/amolberg/possum'
+license=(GPL-3.0-or-later)
+depends=(ddcutil)
+makedepends=(git go)
+optdepends=(
+  'libkscreen: standby for monitors without DDC/CI on KDE Plasma'
+  'kdialog: confirmation dialog'
+  'zenity: confirmation dialog, alternative to kdialog'
+)
+provides=(possum)
+conflicts=(possum)
+install=possum.install
+# "make package" points this at the local repository.
+source=("possum::git+${POSSUM_SOURCE:-$url.git}")
+sha256sums=(SKIP)
+
+pkgver() {
+  cd possum
+  git describe --long --tags --match 'v*' | sed 's/^v//;s/-/.r/;s/-/./'
+}
+
+build() {
+  cd possum
+  make VERSION="$pkgver" PREFIX=/usr
+}
+
+check() {
+  cd possum
+  make test
+}
+
+package() {
+  cd possum
+  make VERSION="$pkgver" PREFIX=/usr DESTDIR="$pkgdir" install
+}

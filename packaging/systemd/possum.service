@@ -1,0 +1,11 @@
+[Unit]
+Description=Reapply possum's lighting choice and recover from an interrupted sleep
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=@BINDIR@/possum login
+
+[Install]
+WantedBy=graphical-session.target

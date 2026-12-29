@@ -1,0 +1,12 @@
+# Lets the user who is logged in at the screen control lights without root.
+# I2C devices (monitors, graphics cards) are covered by ddcutil's own rules.
+
+# ASUS Aura motherboard controller
+KERNEL=="hidraw*", ATTRS{idVendor}=="0b05", ATTRS{idProduct}=="18f3|1939|19af|1aa6|1bed", TAG+="uaccess"
+# Dygma keyboards
+SUBSYSTEM=="tty", ATTRS{idVendor}=="35ef", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="2201", TAG+="uaccess"
+# Elgato Stream Deck
+KERNEL=="hidraw*", ATTRS{idVendor}=="0fd9", ATTRS{idProduct}=="006c|006d|0080|0084|008f|009a", TAG+="uaccess"
+# SteelSeries Arctis Nova Pro base station
+KERNEL=="hidraw*", ATTRS{idVendor}=="1038", ATTRS{idProduct}=="12cb|12cd|12e0|12e5|225d", TAG+="uaccess"
