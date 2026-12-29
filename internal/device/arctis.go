@@ -32,7 +32,10 @@ func findArctis() []Device {
 }
 
 func (a *Arctis) Info() Info {
-	return Info{"arctis", hardware.Audio, hardware.USBName(a.node.usb), "base station screen", a.node.usb}
+	return Info{
+		ID: "arctis", Kind: hardware.Audio, Name: hardware.USBName(a.node.usb), Light: "base station screen",
+		Path: a.node.usb, Node: a.node.path,
+	}
 }
 
 func (a *Arctis) Access() error { return a.node.access() }

@@ -14,6 +14,7 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/amolberg/possum/internal/display"
+	"github.com/amolberg/possum/internal/openrgb"
 )
 
 // State exists on disk while the PC is playing dead, and afterwards if not
@@ -24,6 +25,7 @@ type State struct {
 	Watcher  int                        `json:"watcher,omitempty"` // PID
 	Devices  map[string]json.RawMessage `json:"devices,omitempty"` // snapshots by device ID
 	Monitors []display.Monitor          `json:"monitors,omitempty"`
+	OpenRGB  *openrgb.Process           `json:"openrgb,omitempty"` // server to keep using
 	Warnings []string                   `json:"warnings,omitempty"`
 }
 
@@ -118,6 +120,9 @@ func (s *Store) SetLights(on bool) error {
 	}
 	return s.write(filepath.Join(s.dir, "lights"), []byte(choice))
 }
+
+// Path returns the location of another file in the state directory.
+func (s *Store) Path(name string) string { return filepath.Join(s.dir, name) }
 
 func (s *Store) path() string { return filepath.Join(s.dir, "asleep.json") }
 

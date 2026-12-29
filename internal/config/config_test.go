@@ -33,7 +33,7 @@ func TestLoad(t *testing.T) {
 func TestSaveAndLoad(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
-	saved := Config{Lock: false, Monitors: true, Devices: map[string]Choice{"HDMI-A-2": Standby, "dygma": Leave, "aura": Dark}}
+	saved := Config{Lock: false, Monitors: true, OpenRGBProfile: "my \"café\" \\ look", Devices: map[string]Choice{"HDMI-A-2": Standby, "dygma": Leave, "aura": Dark}}
 	if err := saved.Save(); err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +41,10 @@ func TestSaveAndLoad(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Lock || !got.Monitors || got.For("HDMI-A-2") != Standby || got.For("dygma") != Leave || got.For("aura") != Dark {
+	if got.OpenRGBProfile != saved.OpenRGBProfile {
+		t.Errorf("profile is %q", got.OpenRGBProfile)
+	}
+	if got.OpenRGB || got.Lock || !got.Monitors || got.For("HDMI-A-2") != Standby || got.For("dygma") != Leave || got.For("aura") != Dark {
 		t.Errorf("got %+v", got)
 	}
 }

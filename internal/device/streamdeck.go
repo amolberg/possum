@@ -53,7 +53,10 @@ func findStreamDeck() []Device {
 }
 
 func (s *StreamDeck) Info() Info {
-	return Info{"streamdeck", hardware.Other, hardware.USBName(s.usb), "backlight", s.usb}
+	return Info{
+		ID: "streamdeck", Kind: hardware.Other, Name: hardware.USBName(s.usb), Light: "backlight",
+		Path: s.usb, Node: s.hidraw(), OpenRGB: []string{"Elgato Stream Deck MK.2"},
+	}
 }
 
 func (s *StreamDeck) Access() error {

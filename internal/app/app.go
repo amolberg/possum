@@ -50,13 +50,6 @@ func New() (*App, error) {
 	return &App{cfg, store}, nil
 }
 
-// devices returns the connected devices that the user wants to go dark.
-func (a *App) devices() []device.Device {
-	return slices.DeleteFunc(device.Find(), func(d device.Device) bool {
-		return a.Config.For(d.Info().ID) == config.Leave
-	})
-}
-
 // planMonitors decides which monitors to turn off, and how.
 func (a *App) planMonitors(monitors []display.Monitor) (off, stuck []display.Monitor) {
 	return display.Plan(monitors, func(name string) config.Choice {
@@ -94,8 +87,33 @@ func (a *App) Sleep(ctx context.Context, wakeAfter time.Duration) (warnings []st
 
 	// Learn everything needed to undo this, and store it, before changing
 	// anything.
+	var monitors []display.Monitor
+	var monitorsFound sync.WaitGroup
+	if a.Config.Monitors {
+		monitorsFound.Go(func() { monitors = display.Detect(ctx) })
+	}
+	devices := device.Find()
+	if a.usesOpenRGB() {
+		rgb, rgbErr := a.connectRGB(ctx, devices, nil, a.wantsAny)
+		if rgbErr != nil {
+			warn(rgbErr)
+		}
+		// Ended again, unless some device needs it until the PC wakes up.
+		defer func() {
+			if st.OpenRGB == nil || err != nil {
+				rgb.close()
+			}
+		}()
+		devices = append(devices, rgb.devices...)
+		if a.wantsAny(rgb.list()) {
+			st.OpenRGB = rgb.server()
+		}
+	}
 	var usable []device.Device
-	for _, d := range a.devices() {
+	for _, d := range devices {
+		if a.Config.For(d.Info().ID) == config.Leave {
+			continue
+		}
 		err := d.Access()
 		if err == nil {
 			var snapshot json.RawMessage
@@ -109,9 +127,10 @@ func (a *App) Sleep(ctx context.Context, wakeAfter time.Duration) (warnings []st
 		}
 		warn(fmt.Errorf("%s: %w", d.Info().Name, err))
 	}
+	monitorsFound.Wait()
 	if a.Config.Monitors {
 		var stuck []display.Monitor
-		st.Monitors, stuck = a.planMonitors(display.Detect(ctx))
+		st.Monitors, stuck = a.planMonitors(monitors)
 		for _, m := range stuck {
 			warn(fmt.Errorf("monitor %s: %s", m.Name, stuckReason))
 		}
@@ -180,8 +199,18 @@ func (a *App) Wake(ctx context.Context) error {
 	monitors := make(chan error, 1)
 	go func() { monitors <- display.On(ctx, st.Monitors) }()
 	lights, _ := a.Store.Lights()
+	found := device.Find()
+	var rgb rgbSession
+	var rgbErr error
+	isNative := func(id string) bool {
+		return slices.ContainsFunc(found, func(d device.Device) bool { return d.Info().ID == id })
+	}
+	if a.usesOpenRGB() && slices.ContainsFunc(slices.Collect(maps.Keys(st.Devices)), func(id string) bool { return !isNative(id) }) {
+		rgb, rgbErr = a.connectRGB(ctx, found, st.OpenRGB, func([]listed) bool { return true })
+		found = append(found, rgb.devices...)
+	}
 	var asleep []device.Device
-	for _, d := range device.Find() {
+	for _, d := range found {
 		if _, ok := st.Devices[d.Info().ID]; ok {
 			asleep = append(asleep, d)
 		}
@@ -197,12 +226,25 @@ func (a *App) Wake(ctx context.Context) error {
 			delete(st.Devices, d.Info().ID)
 		}
 	}
+	if rgb.conn != nil {
+		if a.Config.OpenRGBProfile != "" {
+			if err := rgb.conn.LoadProfile(a.Config.OpenRGBProfile); err != nil {
+				rgbErr = fmt.Errorf("OpenRGB profile %s: %w", a.Config.OpenRGBProfile, err)
+			}
+		}
+		if rgb.server() != nil {
+			// OpenRGB confirms before the devices have received everything.
+			time.Sleep(time.Second)
+		}
+		rgb.close()
+		st.OpenRGB = nil
+	}
 	monitorErr := <-monitors
 	if monitorErr == nil {
 		st.Monitors = nil
 	}
 	if len(st.Devices) == 0 && monitorErr == nil {
-		return a.Store.Clear()
+		return errors.Join(a.Store.Clear(), rgbErr)
 	}
 	var missing []string
 	for id := range st.Devices {
@@ -210,7 +252,7 @@ func (a *App) Wake(ctx context.Context) error {
 			missing = append(missing, id)
 		}
 	}
-	err = errors.Join(append(errs, monitorErr)...)
+	err = errors.Join(append(errs, monitorErr, rgbErr)...)
 	if len(missing) > 0 {
 		err = errors.Join(err, fmt.Errorf("not connected: %s", strings.Join(missing, ", ")))
 	}
@@ -297,8 +339,8 @@ func (a *App) Login(ctx context.Context) error {
 		errs = append(errs, a.Wake(ctx))
 	}
 	if on, chosen := a.Store.Lights(); chosen && !on {
-		for _, d := range a.devices() {
-			if light, ok := d.(device.Decorative); ok {
+		for _, d := range device.Find() {
+			if light, ok := d.(device.Decorative); ok && a.Config.For(d.Info().ID) != config.Leave {
 				errs = append(errs, light.SetLighting(ctx, false, false))
 			}
 		}

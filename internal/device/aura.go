@@ -44,7 +44,10 @@ func findAura() []Device {
 }
 
 func (a *Aura) Info() Info {
-	return Info{"aura", hardware.Motherboard, hardware.BoardName(), "lighting", a.node.usb}
+	return Info{
+		ID: "aura", Kind: hardware.Motherboard, Name: hardware.BoardName(), Light: "lighting",
+		Path: a.node.usb, Node: a.node.path, OpenRGB: []string{"ASUS Aura Motherboard"},
+	}
 }
 
 func (a *Aura) Access() error { return a.node.access() }

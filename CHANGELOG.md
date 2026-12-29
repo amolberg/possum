@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- Support for all devices that OpenRGB 1.0 or later can control
+- `possum set openrgb-profile` to load an OpenRGB profile when waking up
+
 ## 0.2.0
 
 - `possum devices` shows all hardware, color-coded, with what happens to it

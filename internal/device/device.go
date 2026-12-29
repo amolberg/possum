@@ -16,7 +16,15 @@ type Info struct {
 	Kind  hardware.Kind // what sort of hardware it is
 	Name  string        // brand and model
 	Light string        // which light goes dark, e.g. "key lighting"
-	Path  string        // sysfs directory of the USB or PCI device
+	Path  string        // sysfs directory of the USB or PCI device, if known
+	Node  string        // device node in /dev that the driver uses, if any
+	Note  string        // something the user should know, if anything
+	// MayStayDark is set if it is unknown what the device showed before, so
+	// that waking up can't bring it back.
+	MayStayDark bool
+	// OpenRGB lists the OpenRGB detectors that would find this device too. They
+	// are turned off so that only one program talks to it.
+	OpenRGB []string
 }
 
 // Device is a piece of hardware possum can make dark and bring back.
