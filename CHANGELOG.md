@@ -1,12 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 - Changed: a bump of the mouse or a single key no longer lights anything up.
   Keep going for about two seconds to get the lock screen, which goes dark again
   after a minute without input
 - Fixed: monitors in standby flashed while typing the password, and letters got
   lost
+- The Arctis Nova Pro base station screen is confirmed to go dark
 
 ## 0.4.0
 

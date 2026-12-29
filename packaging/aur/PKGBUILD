@@ -1,6 +1,6 @@
 # Maintainer: amolberg
 pkgname=possum-git
-pkgver=0.4.0
+pkgver=0.5.0
 pkgrel=1
 pkgdesc='Make a running PC look like it is off: no lights, no monitors, still reachable'
 arch=(x86_64 aarch64)
