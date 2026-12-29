@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0
+
+- `possum devices` shows all hardware, color-coded, with what happens to it
+- `possum set` and a settings window to choose what goes dark
+- Monitors can be left on, all or individually, or put in standby
+- The Play Dead button offers to wake the PC if it is already playing dead
+- Changed: `ignore` and `monitors` in the config file are replaced by `[devices]`
+
 ## 0.1.0
 
 - `possum sleep` and `possum wake` for the motherboard, graphics card, keyboard,

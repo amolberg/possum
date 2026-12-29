@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/godbus/dbus/v5"
+
+	"github.com/amolberg/possum/internal/hardware"
 )
 
 // StreamDeck turns off the backlight of an Elgato Stream Deck.
@@ -44,14 +46,15 @@ func findStreamDeck() []Device {
 	usbs, _ := filepath.Glob("/sys/bus/usb/devices/*")
 	for _, usb := range usbs {
 		if readTrim(usb+"/idVendor") == "0fd9" && deckProducts[readTrim(usb+"/idProduct")] {
-			return []Device{&StreamDeck{usb}}
+			return []Device{&StreamDeck{resolve(usb)}}
 		}
 	}
 	return nil
 }
 
-func (s *StreamDeck) ID() string   { return "streamdeck" }
-func (s *StreamDeck) Name() string { return "Elgato Stream Deck" }
+func (s *StreamDeck) Info() Info {
+	return Info{"streamdeck", hardware.Other, hardware.USBName(s.usb), "backlight", s.usb}
+}
 
 func (s *StreamDeck) Access() error {
 	if s.hidraw() != "" {

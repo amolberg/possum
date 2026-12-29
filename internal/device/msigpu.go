@@ -11,6 +11,8 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/unix"
+
+	"github.com/amolberg/possum/internal/hardware"
 )
 
 // MSIGPU drives the ITE lighting chip on MSI graphics cards from the RTX 40
@@ -19,6 +21,7 @@ import (
 // the setting in the card.
 type MSIGPU struct {
 	name string
+	card string // sysfs directory of the PCI device
 	bus  string // /dev/i2c-N
 }
 
@@ -57,15 +60,17 @@ func findMSIGPU() []Device {
 		for _, adapter := range adapters {
 			// The lighting chip is always on the card's internal bus.
 			if strings.HasPrefix(readTrim(adapter+"/name"), "NVIDIA i2c adapter 1 ") {
-				return []Device{&MSIGPU{name, "/dev/" + filepath.Base(adapter)}}
+				return []Device{&MSIGPU{name, resolve(card), "/dev/" + filepath.Base(adapter)}}
 			}
 		}
 	}
 	return nil
 }
 
-func (g *MSIGPU) ID() string    { return "msi-gpu" }
-func (g *MSIGPU) Name() string  { return g.name + " lighting" }
+func (g *MSIGPU) Info() Info {
+	return Info{"msi-gpu", hardware.GraphicsCard, g.name, "lighting", g.card}
+}
+
 func (g *MSIGPU) Access() error { return checkAccess(g.bus) }
 
 func (g *MSIGPU) Snapshot(context.Context) (json.RawMessage, error) { return nil, nil }

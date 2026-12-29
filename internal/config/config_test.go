@@ -9,16 +9,17 @@ import (
 func TestLoad(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.toml")
 	cfg, err := load(path)
-	if err != nil || !cfg.Lock || cfg.Monitors != "auto" {
+	if err != nil || !cfg.Lock || !cfg.Monitors || cfg.For("aura") != Dark {
 		t.Errorf("defaults: %+v, %v", cfg, err)
 	}
 	for text, ok := range map[string]bool{
-		"lock = false":             true,
-		"ignore = [\"arctis\"]":    true,
-		"monitors = \"none\"":      true,
-		"monitors = \"unplug\"":    false,
-		"locked = false # typo":    false,
-		"lock = \"not a boolean\"": false,
+		"lock = false":                      true,
+		"monitors = false":                  true,
+		"[devices]\ndygma = \"leave\"":      true,
+		"[devices]\n\"DP-3\" = \"standby\"": true,
+		"[devices]\ndygma = \"off\"":        false,
+		"locked = false # typo":             false,
+		"lock = \"not a boolean\"":          false,
 	} {
 		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
 			t.Fatal(err)
@@ -26,5 +27,21 @@ func TestLoad(t *testing.T) {
 		if _, err := load(path); (err == nil) != ok {
 			t.Errorf("%s: %v", text, err)
 		}
+	}
+}
+
+func TestSaveAndLoad(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	saved := Config{Lock: false, Monitors: true, Devices: map[string]Choice{"HDMI-A-2": Standby, "dygma": Leave, "aura": Dark}}
+	if err := saved.Save(); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Lock || !got.Monitors || got.For("HDMI-A-2") != Standby || got.For("dygma") != Leave || got.For("aura") != Dark {
+		t.Errorf("got %+v", got)
 	}
 }

@@ -13,7 +13,8 @@ import (
 
 // hidNode is a /dev/hidraw node along with the USB details needed to pick it.
 type hidNode struct {
-	path            string
+	path            string // in /dev
+	usb             string // sysfs directory of the USB device
 	vendor, product uint16
 	iface           int
 }
@@ -30,13 +31,14 @@ func hidNodes() []hidNode {
 		if !ok {
 			continue
 		}
-		iface := -1
+		iface, usb := -1, ""
 		if hid, err := filepath.EvalSymlinks(filepath.Join(entry, "device")); err == nil {
-			if n, err := strconv.ParseInt(readTrim(filepath.Join(filepath.Dir(hid), "bInterfaceNumber")), 16, 32); err == nil {
-				iface = int(n)
+			usbInterface := filepath.Dir(hid)
+			if n, err := strconv.ParseInt(readTrim(usbInterface+"/bInterfaceNumber"), 16, 32); err == nil {
+				iface, usb = int(n), filepath.Dir(usbInterface)
 			}
 		}
-		nodes = append(nodes, hidNode{"/dev/" + filepath.Base(entry), vendor, product, iface})
+		nodes = append(nodes, hidNode{"/dev/" + filepath.Base(entry), usb, vendor, product, iface})
 	}
 	return nodes
 }
@@ -94,4 +96,12 @@ func checkAccess(path string) error {
 func readTrim(path string) string {
 	b, _ := os.ReadFile(path)
 	return strings.TrimSpace(string(b))
+}
+
+// resolve follows symlinks, so that paths to the same device compare equal.
+func resolve(path string) string {
+	if real, err := filepath.EvalSymlinks(path); err == nil {
+		return real
+	}
+	return path
 }

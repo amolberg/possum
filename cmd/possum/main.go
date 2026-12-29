@@ -3,17 +3,16 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"os"
 	"os/signal"
 	"syscall"
-	"text/tabwriter"
 	"time"
 
 	"github.com/amolberg/possum/internal/app"
-	"github.com/amolberg/possum/internal/display"
 	"github.com/amolberg/possum/internal/session"
 )
 
@@ -24,19 +23,26 @@ const usage = `possum makes a running PC look like it is off.
 
 Usage:
   possum sleep [--confirm] [--for DURATION]
-                          turn off all lights and monitors, and lock the session
-  possum wake             put everything back
-  possum status           show whether the PC is playing dead
-  possum devices          list the lights and monitors possum can control
-  possum lights on|off    switch motherboard and graphics card lighting for good
+                        turn off lights and monitors, and lock the session
+  possum wake           put everything back
+  possum status         show whether the PC is playing dead
+  possum devices        show all hardware and what happens to it
+  possum set            show the settings
+  possum set NAME VALUE
+                        change a setting
+  possum lights on|off  switch motherboard and graphics card lighting for good
+  possum gui            open the settings window
   possum version
 
-While the PC plays dead, type your password as you would on the lock screen to
-wake it up, or run "possum wake", for example over SSH.
+To wake the PC while sitting at it, type your password and press Enter, as on
+the lock screen. From elsewhere, run "possum wake", for example over SSH.
 
 Options for sleep:
   --confirm         ask first, in a dialog window
   --for DURATION    wake up again after e.g. 30s or 8h
+
+Options for devices:
+  --json            machine-readable output
 `
 
 func main() {
@@ -80,7 +86,29 @@ func run(ctx context.Context, command string, args []string) error {
 	case "status":
 		return status(possum)
 	case "devices":
-		return devices(ctx, possum)
+		if len(args) > 1 || len(args) == 1 && args[0] != "--json" {
+			return errors.New("usage: possum devices [--json]")
+		}
+		overview, err := possum.Overview(ctx)
+		if err != nil {
+			return err
+		}
+		if len(args) == 1 {
+			return json.NewEncoder(os.Stdout).Encode(overview)
+		}
+		printDevices(os.Stdout, overview, wantColor(os.Stdout))
+		return nil
+	case "set":
+		switch len(args) {
+		case 0:
+			printSettings(os.Stdout, possum)
+			return nil
+		case 2:
+			return possum.Set(args[0], args[1])
+		}
+		return errors.New("usage: possum set [NAME VALUE]")
+	case "gui":
+		return openWindow()
 	case "lights":
 		if len(args) != 1 || args[0] != "on" && args[0] != "off" {
 			return errors.New("usage: possum lights on|off")
@@ -112,7 +140,17 @@ func sleep(ctx context.Context, possum *app.App, args []string) error {
 		return errors.New("usage: possum sleep [--confirm] [--for DURATION]")
 	}
 	if *ask {
-		if ok, err := confirm(ctx, possum.Config.Lock); err != nil || !ok {
+		st, err := possum.Store.Load()
+		if err != nil {
+			return err
+		}
+		if st.Asleep() {
+			if ok, err := confirmWake(ctx); err != nil || !ok {
+				return err
+			}
+			return possum.Wake(ctx)
+		}
+		if ok, err := confirmSleep(ctx, possum.Config); err != nil || !ok {
 			return err
 		}
 	}
@@ -147,21 +185,4 @@ func status(possum *app.App) error {
 		fmt.Println("warning:", warning)
 	}
 	return nil
-}
-
-func devices(ctx context.Context, possum *app.App) error {
-	table := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(table, "ID\tNAME\tSTATUS")
-	for _, d := range possum.Devices() {
-		status := "ok"
-		if err := d.Access(); err != nil {
-			status = err.Error()
-		}
-		fmt.Fprintf(table, "%s\t%s\t%s\n", d.ID(), d.Name(), status)
-	}
-	monitors, err := display.Detect(ctx, possum.Config.Monitors)
-	for _, m := range monitors {
-		fmt.Fprintf(table, "-\tMonitor %s\tok (%s)\n", m.Name, m.Method)
-	}
-	return errors.Join(table.Flush(), err)
 }

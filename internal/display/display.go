@@ -7,9 +7,11 @@
 package display
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,13 +20,24 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/amolberg/possum/internal/config"
+)
+
+// Method is a way to turn a monitor off.
+type Method string
+
+const (
+	PowerOff Method = "ddc"  // through DDC/CI, like switching it off by hand
+	Standby  Method = "dpms" // by the desktop
 )
 
 // Monitor is one connected monitor.
 type Monitor struct {
-	Name   string `json:"name"`
-	Method string `json:"method"`        // "ddc" or "dpms"
-	Bus    int    `json:"bus,omitempty"` // I2C bus, for ddc
+	Name   string `json:"name"` // connector, e.g. "DP-3"
+	Model  string `json:"model"`
+	Method Method `json:"method"`
+	Bus    int    `json:"bus,omitempty"` // I2C bus, for PowerOff
 }
 
 // Values of the DDC/CI power mode feature (VCP code D6). There is also 5, which
@@ -35,39 +48,69 @@ const (
 	powerOff = "4"
 )
 
-// Detect finds the monitors and how to control them, following the configured
-// method.
-func Detect(ctx context.Context, method string) ([]Monitor, error) {
-	if method == "none" {
-		return nil, nil
+// Detect finds the connected monitors, each with the best method it supports.
+func Detect(ctx context.Context) []Monitor {
+	// Without ddcutil, everything falls back to standby.
+	out, _ := run(ctx, "ddcutil", "detect", "--brief")
+	viaDDC := parseDetect(out)
+	var wg sync.WaitGroup
+	for i := range viaDDC {
+		wg.Go(func() {
+			caps, _ := run(ctx, "ddcutil", "--bus", strconv.Itoa(viaDDC[i].Bus), "capabilities")
+			if !wakesFromOff(caps) {
+				viaDDC[i].Method = Standby
+			}
+		})
 	}
-	var viaDDC []Monitor
-	if method == "auto" {
-		// Without ddcutil, everything falls back to DPMS.
-		out, _ := run(ctx, "ddcutil", "detect", "--brief")
-		viaDDC = parseDetect(out)
-		var wg sync.WaitGroup
-		for i := range viaDDC {
-			wg.Go(func() {
-				caps, _ := run(ctx, "ddcutil", "--bus", strconv.Itoa(viaDDC[i].Bus), "capabilities")
-				if !wakesFromOff(caps) {
-					viaDDC[i].Method = "dpms"
-				}
-			})
-		}
-		wg.Wait()
-	}
+	wg.Wait()
+
 	var monitors []Monitor
-	for _, name := range connected() {
-		m := Monitor{Name: name, Method: "dpms"}
+	for name, dir := range connected() {
+		m := Monitor{Name: name, Method: Standby}
 		for _, d := range viaDDC {
-			if d.Name == name && d.Method == "ddc" {
+			if d.Name == name {
 				m = d
 			}
 		}
+		edid, _ := os.ReadFile(dir + "/edid")
+		m.Model = modelFromEDID(edid)
 		monitors = append(monitors, m)
 	}
-	return monitors, nil
+	slices.SortFunc(monitors, func(a, b Monitor) int { return strings.Compare(a.Name, b.Name) })
+	return monitors
+}
+
+// Connectors lists the connectors that have a monitor attached.
+func Connectors() []string { return slices.Sorted(maps.Keys(connected())) }
+
+// CanStandby reports whether possum can put monitors in standby on this
+// desktop.
+func CanStandby() bool {
+	_, err := exec.LookPath("kscreen-doctor")
+	return err == nil
+}
+
+// Plan decides how to turn off the monitors according to the user's choices.
+//
+// The desktop can only put all monitors in standby at once. So if one has to
+// stay on, the others can only be powered off; those that can't be powered off
+// safely are returned as stuck and stay on too.
+func Plan(monitors []Monitor, choice func(name string) config.Choice) (off, stuck []Monitor) {
+	leaveAny := slices.ContainsFunc(monitors, func(m Monitor) bool { return choice(m.Name) == config.Leave })
+	for _, m := range monitors {
+		wanted := choice(m.Name)
+		switch {
+		case wanted == config.Leave:
+		case leaveAny && m.Method == Standby:
+			stuck = append(stuck, m)
+		default:
+			if wanted == config.Standby && !leaveAny {
+				m.Method = Standby
+			}
+			off = append(off, m)
+		}
+	}
+	return off, stuck
 }
 
 // Off turns the monitors off.
@@ -82,7 +125,7 @@ func Off(ctx context.Context, monitors []Monitor) error {
 // KeepOff puts monitors back in standby if some input woke them.
 func KeepOff(ctx context.Context, monitors []Monitor) error {
 	for _, m := range monitors {
-		if m.Method != "dpms" {
+		if m.Method != Standby {
 			continue
 		}
 		states, _ := filepath.Glob("/sys/class/drm/card*-" + m.Name + "/dpms")
@@ -122,7 +165,7 @@ func On(ctx context.Context, monitors []Monitor) error {
 }
 
 func usesDPMS(monitors []Monitor) bool {
-	return slices.ContainsFunc(monitors, func(m Monitor) bool { return m.Method == "dpms" })
+	return slices.ContainsFunc(monitors, func(m Monitor) bool { return m.Method == Standby })
 }
 
 func setPower(ctx context.Context, bus, value string) error {
@@ -136,7 +179,7 @@ func eachDDC(monitors []Monitor, fn func(bus string) error) error {
 	errs := make([]error, len(monitors))
 	var wg sync.WaitGroup
 	for i, m := range monitors {
-		if m.Method != "ddc" {
+		if m.Method != PowerOff {
 			continue
 		}
 		wg.Go(func() {
@@ -161,7 +204,7 @@ func parseDetect(out string) []Monitor {
 	for line := range strings.Lines(out) {
 		if strings.HasPrefix(line, "Display ") {
 			valid = true
-			monitors = append(monitors, Monitor{Method: "ddc"})
+			monitors = append(monitors, Monitor{Method: PowerOff})
 		} else if line != "\n" && !strings.HasPrefix(line, " ") {
 			valid = false // "Invalid display"
 		}
@@ -205,16 +248,50 @@ func isOn(out string) bool {
 	return len(fields) > 0 && fields[len(fields)-1] == "x01"
 }
 
-// connected lists the connectors with a monitor attached, e.g. "DP-3".
-func connected() []string {
+// connected maps the connectors that have a monitor attached, e.g. "DP-3", to
+// their sysfs directories.
+func connected() map[string]string {
 	statuses, _ := filepath.Glob("/sys/class/drm/card*-*/status")
-	var names []string
+	dirs := map[string]string{}
 	for _, status := range statuses {
 		if data, _ := os.ReadFile(status); strings.TrimSpace(string(data)) == "connected" {
-			names = append(names, connectorName(filepath.Base(filepath.Dir(status))))
+			dir := filepath.Dir(status)
+			dirs[connectorName(filepath.Base(dir))] = dir
 		}
 	}
-	return names
+	return dirs
+}
+
+var brands = map[string]string{
+	"ACR": "Acer", "AOC": "AOC", "APP": "Apple", "AUS": "ASUS", "BNQ": "BenQ", "DEL": "Dell",
+	"GBT": "Gigabyte", "GSM": "LG", "HWP": "HP", "IVM": "iiyama", "LEN": "Lenovo", "MSI": "MSI",
+	"PHL": "Philips", "SAM": "Samsung", "SNY": "Sony", "VSC": "ViewSonic",
+}
+
+// modelFromEDID returns the brand and model that a monitor reports.
+func modelFromEDID(edid []byte) string {
+	if len(edid) < 128 {
+		return "Monitor"
+	}
+	id := uint16(edid[8])<<8 | uint16(edid[9]) // three letters of 5 bits
+	brand := brands[string([]byte{'@' + byte(id>>10&31), '@' + byte(id>>5&31), '@' + byte(id&31)})]
+	model := ""
+	for offset := 54; offset < 126; offset += 18 {
+		if d := edid[offset : offset+18]; bytes.HasPrefix(d, []byte{0, 0, 0, 0xFC}) {
+			name, _, _ := strings.Cut(string(d[5:]), "\n")
+			model = strings.TrimSpace(name)
+		}
+	}
+	if model == "HDMI" { // what nameless monitors tend to report
+		model = ""
+	}
+	switch {
+	case model == "":
+		return strings.TrimSpace(brand + " Monitor")
+	case strings.HasPrefix(model, brand):
+		return model
+	}
+	return brand + " " + model
 }
 
 // connectorName strips the card from a DRM connector: "card2-DP-3" -> "DP-3".

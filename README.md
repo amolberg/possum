@@ -8,21 +8,40 @@ over SSH.
 
 ## Use
 
-Click **Play Dead** in the application menu or taskbar, or run:
+Click **Play Dead** in the application menu or taskbar. **Possum** in the menu,
+or a right click on Play Dead, opens the settings window: it shows all hardware
+and lets you choose what goes dark. Everything also works in a terminal:
 
 ```sh
 possum sleep              # play dead
 possum sleep --for 30s    # the same, but wake up by itself; good for a first try
 possum wake               # put everything back
-possum status
-possum devices            # what possum can control on this PC
+possum devices            # all hardware and what happens to it
+possum set                # the current settings
 possum lights off         # motherboard and graphics card lighting off for good
 ```
 
-To wake the PC while sitting at it, **type your password and press Enter**, as
-on the lock screen you can't see. Nothing else wakes it, though monitors that
-possum can only put in standby light up for a moment when the mouse is moved.
-Over SSH, use `possum wake`; the session stays locked.
+### Waking up
+
+At the PC, **type your password and press Enter**, as on the lock screen you
+can't see. Nothing else wakes it, though monitors in standby light up for a
+moment when the mouse is moved. Over SSH, use `possum wake`; the session stays
+locked.
+
+### Choosing what goes dark
+
+```sh
+possum set monitors leave      # only turn off lights
+possum set streamdeck leave    # leave one device alone; undo with "dark"
+possum set HDMI-A-2 standby    # a gentler way to turn a monitor off
+possum set lock off            # don't lock; then only "possum wake" wakes it
+```
+
+`possum devices` shows the names. The choices are stored in
+`~/.config/possum/config.toml`.
+
+Some monitors beep when they are powered on. Setting them to `standby` may
+avoid that, and so may a "buzzer" option in the monitor's own menu.
 
 `possum lights off` is stored in the hardware, so it also applies during boot
 and while the PC is shut down. `possum lights on` brings back a rainbow effect.
@@ -37,8 +56,13 @@ and while the PC is shut down. `possum lights on` brings back a rainbow effect.
 | `streamdeck` | Elgato Stream Deck, with or without StreamController | tested on MK.2 with StreamController |
 | `arctis` | SteelSeries Arctis Nova Pro base station screen | |
 
-Monitors are switched off through DDC/CI if they can be woken that way, on any
-desktop. Others are put in standby, which currently needs KDE Plasma on Wayland.
+Other keyboards, mice and peripherals are listed by `possum devices`, but
+possum can't control them yet.
+
+Monitors are powered off through DDC/CI if they can be woken that way, on any
+desktop. Others are put in standby, which currently needs KDE Plasma on Wayland
+and only works for all monitors at once: if you leave one monitor on, those that
+only support standby stay on too.
 
 Lights without a software switch stay on: the case's power LED, network port
 LEDs, and the power LEDs of some USB devices.
@@ -53,6 +77,8 @@ sudo pacman -U build/possum-git-*.pkg.tar.zst
 systemctl --user enable --now possum.service
 ```
 
+The settings window needs `pyside6` and `kirigami-addons`.
+
 Elsewhere, with Go 1.26 or later and ddcutil installed:
 
 ```sh
@@ -64,20 +90,10 @@ systemctl --user enable --now possum.service
 The service runs once at login. It restores your settings if the PC was
 restarted while playing dead.
 
-## Configure
-
-All settings are optional, in `~/.config/possum/config.toml`:
-
-```toml
-lock = true         # false: don't lock; only "possum wake" wakes the PC
-ignore = []         # device IDs to leave alone, e.g. ["streamdeck"]
-monitors = "auto"   # "dpms": always use standby, "none": leave monitors on
-```
-
 ## Roadmap
 
 - Viewing the desktop remotely while the PC plays dead
-- More devices, for example through OpenRGB
+- Many more keyboards, mice and other devices, through OpenRGB
 - Standby on GNOME and other desktops
 - Packages for the AUR and Debian
 

@@ -9,8 +9,9 @@ export CGO_ENABLED = 0
 .PHONY: build test install package clean
 
 build:
-	go build -trimpath -ldflags "-s -w -X main.version=$(VERSION)" -o build/possum ./cmd/possum
+	go build -trimpath -ldflags "-s -w -X main.version=$(VERSION) -X main.windowScript=$(DATADIR)/possum/possum-settings.py" -o build/possum ./cmd/possum
 	sed 's|@BINDIR@|$(BINDIR)|' packaging/desktop/possum.desktop > build/possum.desktop
+	sed 's|@BINDIR@|$(BINDIR)|' packaging/desktop/possum-settings.desktop > build/possum-settings.desktop
 	sed 's|@BINDIR@|$(BINDIR)|' packaging/systemd/possum.service > build/possum.service
 
 test:
@@ -20,6 +21,9 @@ test:
 install: build
 	install -Dm755 build/possum "$(DESTDIR)$(BINDIR)/possum"
 	install -Dm644 build/possum.desktop "$(DESTDIR)$(DATADIR)/applications/possum.desktop"
+	install -Dm644 build/possum-settings.desktop "$(DESTDIR)$(DATADIR)/applications/possum-settings.desktop"
+	install -Dm644 gui/possum-settings.py "$(DESTDIR)$(DATADIR)/possum/possum-settings.py"
+	install -Dm644 gui/Main.qml "$(DESTDIR)$(DATADIR)/possum/Main.qml"
 	install -Dm644 build/possum.service "$(DESTDIR)$(LIBDIR)/systemd/user/possum.service"
 	install -Dm644 packaging/desktop/possum.svg "$(DESTDIR)$(DATADIR)/icons/hicolor/scalable/apps/possum.svg"
 	install -Dm644 packaging/udev/60-possum.rules "$(DESTDIR)$(LIBDIR)/udev/rules.d/60-possum.rules"

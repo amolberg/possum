@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+
+	"github.com/amolberg/possum/internal/hardware"
 )
 
 // Aura drives the ASUS Aura USB controller found on ASUS motherboards.
@@ -41,8 +43,10 @@ func findAura() []Device {
 	return nil
 }
 
-func (a *Aura) ID() string    { return "aura" }
-func (a *Aura) Name() string  { return "ASUS Aura motherboard lighting" }
+func (a *Aura) Info() Info {
+	return Info{"aura", hardware.Motherboard, hardware.BoardName(), "lighting", a.node.usb}
+}
+
 func (a *Aura) Access() error { return a.node.access() }
 
 func (a *Aura) Snapshot(context.Context) (json.RawMessage, error) { return nil, nil }

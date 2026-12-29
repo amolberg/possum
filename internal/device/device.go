@@ -6,14 +6,22 @@ package device
 import (
 	"context"
 	"encoding/json"
+
+	"github.com/amolberg/possum/internal/hardware"
 )
+
+// Info describes a device to the user.
+type Info struct {
+	ID    string        // stable across reboots; used in the config and state file
+	Kind  hardware.Kind // what sort of hardware it is
+	Name  string        // brand and model
+	Light string        // which light goes dark, e.g. "key lighting"
+	Path  string        // sysfs directory of the USB or PCI device
+}
 
 // Device is a piece of hardware possum can make dark and bring back.
 type Device interface {
-	// ID is stable across reboots; it is used in the config and state file.
-	ID() string
-	// Name is what the user sees.
-	Name() string
+	Info() Info
 	// Access reports why the device cannot be controlled, or nil if it can.
 	Access() error
 	// Snapshot captures whatever Restore needs. It must not change anything:
