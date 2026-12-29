@@ -13,12 +13,17 @@ import (
 	"time"
 
 	"golang.org/x/sys/unix"
+
+	"github.com/amolberg/possum/internal/hardware"
 )
 
 // Dygma drives Dygma keyboards over Focus, the text protocol that Bazecor uses
 // (github.com/dygmalab/bazecor, FOCUS_API.md). Brightness lives in the
 // keyboard's EEPROM, so it stays dark even if it is unplugged meanwhile.
-type Dygma struct{ tty string }
+type Dygma struct {
+	usb string // sysfs directory of the USB device
+	tty string
+}
 
 // dygmaBrightness lists every brightness setting. Keyboards without a given
 // one (e.g. the wired-only Raise) answer with an empty line and it is skipped.
@@ -37,14 +42,16 @@ func findDygma() []Device {
 		usb := filepath.Dir(iface)
 		vendor, product := readTrim(usb+"/idVendor"), readTrim(usb+"/idProduct")
 		if vendor == "35ef" || vendor == "1209" && product == "2201" {
-			return []Device{&Dygma{"/dev/" + filepath.Base(tty)}}
+			return []Device{&Dygma{usb, "/dev/" + filepath.Base(tty)}}
 		}
 	}
 	return nil
 }
 
-func (d *Dygma) ID() string    { return "dygma" }
-func (d *Dygma) Name() string  { return "Dygma keyboard" }
+func (d *Dygma) Info() Info {
+	return Info{"dygma", hardware.Keyboard, hardware.USBName(d.usb), "key lighting", d.usb}
+}
+
 func (d *Dygma) Access() error { return checkAccess(d.tty) }
 
 func (d *Dygma) Snapshot(ctx context.Context) (json.RawMessage, error) {

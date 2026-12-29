@@ -21,9 +21,11 @@ go through a branch.
 | `internal/app` | the order in which things happen when going dark and waking up |
 | `internal/device` | one driver per kind of device |
 | `internal/display` | monitors |
+| `internal/hardware` | finds all hardware, supported or not |
 | `internal/session` | lock screen and suspend, through systemd-logind |
 | `internal/state` | what to restore, saved on disk |
 | `internal/config` | the config file |
+| `gui` | settings window; only calls the command line |
 | `packaging` | desktop entry, icon, udev rules, service, PKGBUILD |
 
 ## Adding a device
@@ -39,7 +41,8 @@ that a crash can't lose the user's settings.
 ### Graphics cards
 
 Look up your card with `lspci -nn -s 01:00.0 -v` and add its device and
-subsystem IDs to `msiCards`. Only do this for cards that OpenRGB lists under
+subsystem IDs to `msiCards` in
+`internal/device/msigpu.go`. Only do this for cards that OpenRGB lists under
 `MSIGPUv2`: writing to a different chip can do harm.
 
 ### Monitors

@@ -8,3 +8,14 @@ Categories=Utility;
 Keywords=sleep;lights;rgb;monitor;stealth;
 StartupNotify=false
 Terminal=false
+Actions=settings;wake;
+
+[Desktop Action settings]
+Name=Settings
+Icon=configure
+Exec=@BINDIR@/possum gui
+
+[Desktop Action wake]
+Name=Wake Up
+Icon=system-reboot
+Exec=@BINDIR@/possum wake

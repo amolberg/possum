@@ -50,10 +50,20 @@ func New() (*App, error) {
 	return &App{cfg, store}, nil
 }
 
-// Devices returns the connected devices that aren't ignored by the config.
-func (a *App) Devices() []device.Device {
+// devices returns the connected devices that the user wants to go dark.
+func (a *App) devices() []device.Device {
 	return slices.DeleteFunc(device.Find(), func(d device.Device) bool {
-		return slices.Contains(a.Config.Ignore, d.ID())
+		return a.Config.For(d.Info().ID) == config.Leave
+	})
+}
+
+// planMonitors decides which monitors to turn off, and how.
+func (a *App) planMonitors(monitors []display.Monitor) (off, stuck []display.Monitor) {
+	return display.Plan(monitors, func(name string) config.Choice {
+		if !a.Config.Monitors {
+			return config.Leave
+		}
+		return a.Config.For(name)
 	})
 }
 
@@ -85,22 +95,26 @@ func (a *App) Sleep(ctx context.Context, wakeAfter time.Duration) (warnings []st
 	// Learn everything needed to undo this, and store it, before changing
 	// anything.
 	var usable []device.Device
-	for _, d := range a.Devices() {
+	for _, d := range a.devices() {
 		err := d.Access()
 		if err == nil {
 			var snapshot json.RawMessage
 			if snapshot, err = d.Snapshot(ctx); err == nil {
-				if _, ok := st.Devices[d.ID()]; !ok {
-					st.Devices[d.ID()] = snapshot
+				if _, ok := st.Devices[d.Info().ID]; !ok {
+					st.Devices[d.Info().ID] = snapshot
 				}
 				usable = append(usable, d)
 				continue
 			}
 		}
-		warn(fmt.Errorf("%s: %w", d.Name(), err))
+		warn(fmt.Errorf("%s: %w", d.Info().Name, err))
 	}
-	if st.Monitors, err = display.Detect(ctx, a.Config.Monitors); err != nil {
-		warn(err)
+	if a.Config.Monitors {
+		var stuck []display.Monitor
+		st.Monitors, stuck = a.planMonitors(display.Detect(ctx))
+		for _, m := range stuck {
+			warn(fmt.Errorf("monitor %s: %s", m.Name, stuckReason))
+		}
 	}
 	if err := a.Store.Save(st); err != nil {
 		return nil, err
@@ -168,7 +182,7 @@ func (a *App) Wake(ctx context.Context) error {
 	lights, _ := a.Store.Lights()
 	var asleep []device.Device
 	for _, d := range device.Find() {
-		if _, ok := st.Devices[d.ID()]; ok {
+		if _, ok := st.Devices[d.Info().ID]; ok {
 			asleep = append(asleep, d)
 		}
 	}
@@ -176,11 +190,11 @@ func (a *App) Wake(ctx context.Context) error {
 		if _, ok := d.(device.Decorative); ok && !lights {
 			return nil
 		}
-		return d.Restore(ctx, st.Devices[d.ID()])
+		return d.Restore(ctx, st.Devices[d.Info().ID])
 	})
 	for i, d := range asleep {
 		if errs[i] == nil {
-			delete(st.Devices, d.ID())
+			delete(st.Devices, d.Info().ID)
 		}
 	}
 	monitorErr := <-monitors
@@ -192,7 +206,7 @@ func (a *App) Wake(ctx context.Context) error {
 	}
 	var missing []string
 	for id := range st.Devices {
-		if !slices.ContainsFunc(asleep, func(d device.Device) bool { return d.ID() == id }) {
+		if !slices.ContainsFunc(asleep, func(d device.Device) bool { return d.Info().ID == id }) {
 			missing = append(missing, id)
 		}
 	}
@@ -256,14 +270,14 @@ func (a *App) keepDark(ctx context.Context) {
 func (a *App) SetLights(ctx context.Context, on bool) error {
 	var errs []error
 	found := false
-	for _, d := range a.Devices() {
+	for _, d := range device.Find() {
 		light, ok := d.(device.Decorative)
 		if !ok {
 			continue
 		}
 		found = true
 		if err := errors.Join(light.Access(), light.SetLighting(ctx, on, true)); err != nil {
-			errs = append(errs, fmt.Errorf("%s: %w", d.Name(), err))
+			errs = append(errs, fmt.Errorf("%s: %w", d.Info().Name, err))
 		}
 	}
 	if !found {
@@ -283,7 +297,7 @@ func (a *App) Login(ctx context.Context) error {
 		errs = append(errs, a.Wake(ctx))
 	}
 	if on, chosen := a.Store.Lights(); chosen && !on {
-		for _, d := range a.Devices() {
+		for _, d := range a.devices() {
 			if light, ok := d.(device.Decorative); ok {
 				errs = append(errs, light.SetLighting(ctx, false, false))
 			}
@@ -331,7 +345,7 @@ func forEach(devices []device.Device, fn func(device.Device) error) []error {
 	for i, d := range devices {
 		wg.Go(func() {
 			if err := fn(d); err != nil {
-				errs[i] = fmt.Errorf("%s: %w", d.Name(), err)
+				errs[i] = fmt.Errorf("%s: %w", d.Info().Name, err)
 			}
 		})
 	}

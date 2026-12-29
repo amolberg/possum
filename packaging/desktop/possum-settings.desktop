@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Possum
+GenericName=Lights and Monitors
+Comment=See which lights and monitors can be turned off, and choose which ones
+Exec=@BINDIR@/possum gui
+Icon=possum
+Categories=Settings;HardwareSettings;
+Keywords=rgb;lights;monitor;hardware;play dead;
+Terminal=false

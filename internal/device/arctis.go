@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+
+	"github.com/amolberg/possum/internal/hardware"
 )
 
 // Arctis blanks the OLED on the base station of SteelSeries Arctis Nova Pro
@@ -29,8 +31,10 @@ func findArctis() []Device {
 	return nil
 }
 
-func (a *Arctis) ID() string    { return "arctis" }
-func (a *Arctis) Name() string  { return "SteelSeries Arctis Nova Pro base station screen" }
+func (a *Arctis) Info() Info {
+	return Info{"arctis", hardware.Audio, hardware.USBName(a.node.usb), "base station screen", a.node.usb}
+}
+
 func (a *Arctis) Access() error { return a.node.access() }
 
 func (a *Arctis) Snapshot(context.Context) (json.RawMessage, error) { return nil, nil }
