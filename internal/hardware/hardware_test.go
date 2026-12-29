@@ -6,6 +6,7 @@ func TestJoinName(t *testing.T) {
 	for _, test := range []struct{ brand, model, want string }{
 		{"ASUSTeK COMPUTER INC.", "ROG STRIX X870E-E", "ASUS ROG STRIX X870E-E"},
 		{"AVerMedia Technologies, Inc.", "Live Gamer MINI", "AVerMedia Live Gamer MINI"},
+		{"SteelSeries ApS", "SteelSeries QCK Prism Cloth", "SteelSeries QCK Prism Cloth"},
 		{"Logitech", "Logitech G502", "Logitech G502"},
 		{"Generic", "USB Audio", "USB Audio"},
 		{"", "C922 Pro Stream Webcam", "C922 Pro Stream Webcam"},

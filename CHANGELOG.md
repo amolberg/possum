@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - `possum try` to turn off a single device for a few seconds
 - `possum devices --json` includes hardware IDs

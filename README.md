@@ -55,7 +55,7 @@ and while the PC is shut down. `possum lights on` brings back a rainbow effect.
 | `msi-gpu` | MSI GeForce RTX 5080 Gaming Trio OC | this exact model only; [adding others](docs/adding-hardware.md#2-check-whether-you-need-a-driver) |
 | `dygma` | Dygma keyboards | tested on Raise 2; close Bazecor first |
 | `streamdeck` | Elgato Stream Deck, with or without StreamController | tested on MK.2 with StreamController |
-| `arctis` | SteelSeries Arctis Nova Pro base station screen | |
+| `arctis` | SteelSeries Arctis Nova Pro base station screen | not confirmed by a person yet |
 
 Everything else that [OpenRGB](https://openrgb.org) supports works through it:
 hundreds of keyboards, mice, headsets, memory modules, fans, LED strips,
@@ -98,7 +98,7 @@ driver of its own for. There is nothing to set up, but some things to know:
 - **Room lights** such as Philips Hue are left alone.
 - `possum set openrgb off` turns this off.
 
-This has been tested with a few real devices and OpenRGB's pretend ones. Please
+This has been tested with two real devices and OpenRGB's pretend ones. Please
 report what works and what doesn't.
 
 ## Install

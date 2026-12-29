@@ -70,7 +70,7 @@ func joinName(brand, model string) string {
 	brand, _, _ = strings.Cut(brand, ",")
 	words := strings.Fields(brand)
 	for len(words) > 1 && slices.Contains([]string{
-		"inc", "inc.", "ltd", "ltd.", "co", "co.", "corp", "corp.", "corporation", "gmbh",
+		"inc", "inc.", "ltd", "ltd.", "co", "co.", "corp", "corp.", "corporation", "gmbh", "aps", "ag", "ab", "llc", "limited",
 		"computer", "technologies", "technology", "international", "systems", "electronics",
 	}, strings.ToLower(words[len(words)-1])) {
 		words = words[:len(words)-1]

@@ -22,8 +22,8 @@ Linux. People often send their agent here with a request like "install possum" o
 
 Follow [docs/adding-hardware.md](docs/adding-hardware.md) from top to bottom. In
 short: check whether OpenRGB already covers it, find a documented protocol, write
-a driver modeled on an existing one, test it together with the user, and offer to
-contribute it.
+a driver modeled on an existing one, test it together with the user, install it,
+and offer to contribute it.
 
 ## Rules that protect people's hardware
 
@@ -34,8 +34,8 @@ contribute it.
   known to have the lighting chip there.** The same buses reach memory modules,
   voltage controllers and monitor firmware. A wrong write can break them for good.
 - Never write firmware, bootloader or calibration commands.
-- Only store something in a device's memory if the user asked for a permanent
-  change. That memory wears out, and mistakes in it survive a reboot.
+- Don't store anything in a device's memory unless the user asked for a permanent
+  change or the light can't be turned off otherwise. That memory wears out, and mistakes in it survive a reboot.
 - Never send DDC/CI power mode 5 to a monitor. Some then only wake up by hand.
 - Only claim that something works if the user has seen it. You can't see lights.
 
@@ -67,7 +67,7 @@ whether they want to contribute it. For example:
 > exactly what is in it first.
 
 - If they agree, follow
-  [Contributing it](docs/adding-hardware.md#6-contribute-it).
-- If they don't, leave it at that. Their local version keeps working.
+  [Contribute it](docs/adding-hardware.md#7-contribute-it).
+- If they don't, leave it at that. The version you installed keeps working.
 - Never fork, push, or open a pull request or issue without a clear yes. It
   publishes something under the user's name.
