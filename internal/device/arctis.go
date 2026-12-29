@@ -18,13 +18,9 @@ const (
 	arctisReturnUI = 0x95
 )
 
-var arctisProducts = map[uint16]bool{
-	0x12CB: true, 0x12CD: true, 0x12E0: true, 0x12E5: true, 0x225D: true,
-}
-
-func findArctis() []Device {
+func findArctis(usb []string) []Device {
 	for _, n := range hidNodes() {
-		if n.vendor == 0x1038 && arctisProducts[n.product] && n.iface == 4 {
+		if matchesUSB(usb, n.id) && n.iface == 4 {
 			return []Device{&Arctis{n}}
 		}
 	}

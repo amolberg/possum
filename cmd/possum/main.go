@@ -27,6 +27,8 @@ Usage:
   possum wake           put everything back
   possum status         show whether the PC is playing dead
   possum devices        show all hardware and what happens to it
+  possum try DEVICE [DURATION]
+                        turn off a single device for 5s, or DURATION
   possum set            show the settings
   possum set NAME VALUE
                         change a setting
@@ -98,6 +100,16 @@ func run(ctx context.Context, command string, args []string) error {
 		}
 		printDevices(os.Stdout, overview, wantColor(os.Stdout))
 		return nil
+	case "try":
+		wait := 5 * time.Second
+		if len(args) == 2 {
+			if wait, err = time.ParseDuration(args[1]); err != nil {
+				return err
+			}
+		} else if len(args) != 1 {
+			return errors.New("usage: possum try DEVICE [DURATION]")
+		}
+		return possum.Try(ctx, args[0], wait, func(message string) { fmt.Println(message) })
 	case "set":
 		switch len(args) {
 		case 0:

@@ -32,7 +32,7 @@ var dygmaBrightness = []string{
 	"led.brightness.wireless", "led.brightnessUG.wireless",
 }
 
-func findDygma() []Device {
+func findDygma(ids []string) []Device {
 	ttys, _ := filepath.Glob("/sys/class/tty/ttyACM*")
 	for _, tty := range ttys {
 		iface, err := filepath.EvalSymlinks(tty + "/device")
@@ -40,8 +40,7 @@ func findDygma() []Device {
 			continue
 		}
 		usb := filepath.Dir(iface)
-		vendor, product := readTrim(usb+"/idVendor"), readTrim(usb+"/idProduct")
-		if vendor == "35ef" || vendor == "1209" && product == "2201" {
+		if matchesUSB(ids, usbID(usb)) {
 			return []Device{&Dygma{usb, "/dev/" + filepath.Base(tty)}}
 		}
 	}

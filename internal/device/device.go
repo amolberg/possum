@@ -1,11 +1,13 @@
 // Package device contains the drivers for everything that emits light.
 //
-// To support new hardware, implement Device and add its finder to finders.
+// To support new hardware, follow docs/adding-hardware.md.
 package device
 
 import (
 	"context"
 	"encoding/json"
+	"slices"
+	"strings"
 
 	"github.com/amolberg/possum/internal/hardware"
 )
@@ -52,19 +54,36 @@ type Decorative interface {
 	SetLighting(ctx context.Context, on, persist bool) error
 }
 
-var finders = []func() []Device{
-	findAura,
-	findMSIGPU,
-	findDygma,
-	findStreamDeck,
-	findArctis,
+// Driver tells which hardware a kind of Device is for.
+type Driver struct {
+	ID string // what Info().ID returns
+	// USB lists the devices it controls as "vendor:product", in lowercase. The
+	// product may be "*". Empty for hardware that isn't connected through USB.
+	USB  []string
+	find func(usb []string) []Device
+}
+
+// Drivers lists all drivers. "make test" checks that each one is documented in
+// the README and has the udev rules it needs.
+var Drivers = []Driver{
+	{"aura", []string{"0b05:18f3", "0b05:1939", "0b05:19af", "0b05:1aa6", "0b05:1bed"}, findAura},
+	{"msi-gpu", nil, findMSIGPU},
+	{"dygma", []string{"35ef:*", "1209:2201"}, findDygma},
+	{"streamdeck", []string{"0fd9:006c", "0fd9:006d", "0fd9:0080", "0fd9:0084", "0fd9:008f", "0fd9:009a"}, findStreamDeck},
+	{"arctis", []string{"1038:12cb", "1038:12cd", "1038:12e0", "1038:12e5", "1038:225d"}, findArctis},
 }
 
 // Find returns all supported devices that are connected.
 func Find() []Device {
 	var devices []Device
-	for _, find := range finders {
-		devices = append(devices, find()...)
+	for _, driver := range Drivers {
+		devices = append(devices, driver.find(driver.USB)...)
 	}
 	return devices
+}
+
+// matchesUSB reports whether a "vendor:product" ID is in a driver's list.
+func matchesUSB(list []string, id string) bool {
+	vendor, _, _ := strings.Cut(id, ":")
+	return slices.Contains(list, id) || slices.Contains(list, vendor+":*")
 }

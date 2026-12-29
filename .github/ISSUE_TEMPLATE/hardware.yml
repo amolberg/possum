@@ -1,0 +1,34 @@
+name: Hardware request
+description: Something in your PC stays lit
+title: "Support for "
+labels: [hardware]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Your coding agent may be able to add it: point it to this repository and ask it to support your hardware.
+        Please leave out serial numbers and other personal data.
+  - type: input
+    id: device
+    attributes:
+      label: Brand and model
+    validations:
+      required: true
+  - type: textarea
+    id: devices
+    attributes:
+      label: Output of `possum devices --json`
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: light
+    attributes:
+      label: What stays lit, and which software can control it?
+    validations:
+      required: true
+  - type: textarea
+    id: protocol
+    attributes:
+      label: Anything known about its protocol
+      description: Links to other open source projects that support it, for example. Does OpenRGB find it?

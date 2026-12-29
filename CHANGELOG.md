@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `possum try` to turn off a single device for a few seconds
+- `possum devices --json` includes hardware IDs
+- Guides for adding hardware, for people and coding agents
+
 ## 0.3.1
 
 - Monitors in standby go dark again faster when the mouse is moved

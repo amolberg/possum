@@ -38,13 +38,15 @@ func limitations(withOpenRGB bool) []string {
 
 // Item is one piece of hardware as shown to the user.
 type Item struct {
-	ID      string          `json:"id,omitempty"` // name for "possum set"; empty if unsupported
-	Kind    hardware.Kind   `json:"kind"`
-	Name    string          `json:"name"`
-	Status  Status          `json:"status"`
-	Detail  string          `json:"detail"`
-	Choice  config.Choice   `json:"choice,omitempty"`
-	Choices []config.Choice `json:"choices,omitempty"`
+	ID   string        `json:"id,omitempty"` // name for "possum set"; empty if unsupported
+	Kind hardware.Kind `json:"kind"`
+	Name string        `json:"name"`
+	// HardwareID is what identifies the model, for writing a driver.
+	HardwareID string          `json:"hardware_id,omitempty"`
+	Status     Status          `json:"status"`
+	Detail     string          `json:"detail"`
+	Choice     config.Choice   `json:"choice,omitempty"`
+	Choices    []config.Choice `json:"choices,omitempty"`
 }
 
 // Overview is everything the user can see and change.
@@ -107,14 +109,15 @@ func (a *App) Overview(ctx context.Context) (Overview, error) {
 	}
 	for _, h := range hardware.Find() {
 		// Hardware with a driver is already listed.
-		if slices.ContainsFunc(known, func(l listed) bool { return sameHardware(h, l.Info) }) {
+		if i := slices.IndexFunc(known, func(l listed) bool { return sameHardware(h, l.Info) }); i >= 0 {
+			o.Hardware[i].HardwareID = h.ID
 			continue
 		}
 		detail := "not supported; if it has lights, they stay on"
 		if !o.OpenRGB.Installed {
 			detail = "not supported; installing OpenRGB may help"
 		}
-		o.Hardware = append(o.Hardware, Item{Kind: h.Kind, Name: h.Name, Status: Unsupported, Detail: detail})
+		o.Hardware = append(o.Hardware, Item{Kind: h.Kind, Name: h.Name, HardwareID: h.ID, Status: Unsupported, Detail: detail})
 	}
 	monitorsFound.Wait()
 	o.Hardware = append(o.Hardware, a.monitorItems(monitors, display.CanStandby())...)

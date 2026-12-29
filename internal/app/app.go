@@ -260,6 +260,76 @@ func (a *App) Wake(ctx context.Context) error {
 	return errors.Join(fmt.Errorf("%w\nrun \"possum wake\" to try again", err), a.Store.Save(st))
 }
 
+// Try turns a single device off, waits, and restores it. The session isn't
+// locked and everything else stays as it is.
+func (a *App) Try(ctx context.Context, id string, wait time.Duration, report func(string)) error {
+	name, err := a.tryDark(ctx, id)
+	if name == "" {
+		return err
+	}
+	if err == nil {
+		report(fmt.Sprintf("%s should be dark now, for %s.", name, wait))
+		select {
+		case <-ctx.Done():
+		case <-time.After(wait):
+		}
+	}
+	// Restore it even if this was interrupted or went wrong halfway.
+	if err := errors.Join(err, a.Wake(context.WithoutCancel(ctx))); err != nil {
+		return err
+	}
+	report("Restored. It should look as it did before.")
+	return nil
+}
+
+// tryDark turns a device off after saving what is needed to restore it. The
+// name is empty if nothing was changed.
+func (a *App) tryDark(ctx context.Context, id string) (name string, err error) {
+	unlock, err := a.Store.Lock()
+	if err != nil {
+		return "", err
+	}
+	defer unlock()
+	if st, err := a.Store.Load(); err != nil {
+		return "", err
+	} else if st != nil {
+		return "", errors.New("something is still turned off; run \"possum wake\" first")
+	}
+	st := &state.State{Since: time.Now(), BootID: state.BootID()}
+	devices := device.Find()
+	is := func(d device.Device) bool { return strings.EqualFold(d.Info().ID, id) }
+	if a.usesOpenRGB() && !slices.ContainsFunc(devices, is) {
+		rgb, err := a.connectRGB(ctx, devices, nil, func([]listed) bool { return true })
+		if err != nil {
+			return "", err
+		}
+		defer func() {
+			if name == "" {
+				rgb.close()
+			}
+		}()
+		devices = rgb.devices
+		st.OpenRGB = rgb.server()
+	}
+	i := slices.IndexFunc(devices, is)
+	if i < 0 {
+		return "", fmt.Errorf("there is no device called %q; see \"possum devices\"", id)
+	}
+	d := devices[i]
+	if err := d.Access(); err != nil {
+		return "", err
+	}
+	snapshot, err := d.Snapshot(ctx)
+	if err != nil {
+		return "", err
+	}
+	st.Devices = map[string]json.RawMessage{d.Info().ID: snapshot}
+	if err := a.Store.Save(st); err != nil {
+		return "", err
+	}
+	return d.Info().Name, d.Dark(ctx)
+}
+
 // Watch runs in the background while playing dead. It keeps the system from
 // suspending, keeps the monitors off, and wakes the PC when the user unlocks it or the time is up.
 func (a *App) Watch(ctx context.Context, wakeAfter time.Duration) error {

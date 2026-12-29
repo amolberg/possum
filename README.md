@@ -17,6 +17,7 @@ possum sleep              # play dead
 possum sleep --for 30s    # the same, but wake up by itself; good for a first try
 possum wake               # put everything back
 possum devices            # all hardware and what happens to it
+possum try dygma          # turn off a single device for a few seconds
 possum set                # the current settings
 possum lights off         # motherboard and graphics card lighting off for good
 ```
@@ -51,7 +52,7 @@ and while the PC is shut down. `possum lights on` brings back a rainbow effect.
 | ID | Device | |
 | --- | --- | --- |
 | `aura` | ASUS motherboards with an Aura USB controller | tested on ROG STRIX X870E-E |
-| `msi-gpu` | MSI GeForce RTX 5080 Gaming Trio OC | see [adding a card](CONTRIBUTING.md#graphics-cards) |
+| `msi-gpu` | MSI GeForce RTX 5080 Gaming Trio OC | this exact model only; [adding others](docs/adding-hardware.md#2-check-whether-you-need-a-driver) |
 | `dygma` | Dygma keyboards | tested on Raise 2; close Bazecor first |
 | `streamdeck` | Elgato Stream Deck, with or without StreamController | tested on MK.2 with StreamController |
 | `arctis` | SteelSeries Arctis Nova Pro base station screen | |
@@ -67,6 +68,20 @@ only support standby stay on too.
 
 Lights without a software switch stay on: the case's power LED, network port
 LEDs, and the power LEDs of some USB devices.
+
+### Is your hardware missing?
+
+Install [OpenRGB](#openrgb) first; that may be all it takes. If something still
+stays lit, your coding agent can probably add it. Tell it:
+
+> Install possum from https://github.com/amolberg/possum and add support for my
+> hardware.
+
+The repository has [instructions for agents](AGENTS.md) that cover finding the
+protocol, testing safely together with you, and opening a pull request if you want
+to share the result. To do it yourself, see [Adding
+hardware](docs/adding-hardware.md). Or open a [hardware
+request](https://github.com/amolberg/possum/issues/new?template=hardware.yml).
 
 ## OpenRGB
 

@@ -31,32 +31,12 @@ go through a branch.
 
 ## Adding a device
 
-Check first whether OpenRGB supports it, as it then works already. A driver of
-its own is worth it for devices that OpenRGB doesn't know, can't turn off, or
-can't restore. List the OpenRGB detectors it replaces in `Info`.
-
-1. Implement `Device` in a new file in `internal/device`, or `Decorative` if it
-   is purely for looks, and add its finder to `finders` in `device.go`.
-2. Add a rule to `packaging/udev/60-possum.rules` if it needs root otherwise.
-3. Add it to the table in the README.
-
-`Snapshot` must not change anything. It is saved before any light goes off, so
-that a crash can't lose the user's settings.
-
-### Graphics cards
-
-Look up your card with `lspci -nn -s 01:00.0 -v` and add its device and
-subsystem IDs to `msiCards` in
-`internal/device/msigpu.go`. Only do this for cards that OpenRGB lists under
-`MSIGPUv2`: writing to a different chip can do harm.
-
-### Monitors
-
-Never send DDC/CI power mode 5. Some monitors can then only be switched on by
-hand.
+See [docs/adding-hardware.md](docs/adding-hardware.md). Coding agents should start
+with [AGENTS.md](AGENTS.md).
 
 ## Testing
 
 `make test` runs without any hardware. `make test-openrgb` goes through sleeping
 and waking with a real OpenRGB server and pretend devices. Try real hardware with
+`possum try DEVICE`, which turns off a single device for a few seconds, and then
 `possum sleep --for 20s`, which wakes up by itself.

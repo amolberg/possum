@@ -39,11 +39,12 @@ type Device struct {
 	Kind Kind
 	Name string
 	Path string // sysfs directory of the USB or PCI device, if it is one
+	ID   string // e.g. "usb 046d:c547", or "pci 10de:2c02 1462:5315" with the subsystem
 }
 
 // Find lists everything except monitors that may have a light on it.
 func Find() []Device {
-	devices := []Device{{Motherboard, BoardName(), ""}}
+	devices := []Device{{Kind: Motherboard, Name: BoardName()}}
 	devices = append(devices, graphicsCards()...)
 	devices = append(devices, usbDevices()...)
 	return append(devices, bluetoothDevices()...)
@@ -101,13 +102,18 @@ func graphicsCards() []Device {
 					name = strings.TrimSpace(model)
 				}
 			}
-			devices = append(devices, Device{GraphicsCard, name, path})
+			devices = append(devices, Device{GraphicsCard, name, path, pciID(path)})
 		} else if fans, _ := filepath.Glob(path + "/hwmon/*/fan1_input"); len(fans) > 0 {
 			// Without a fan it is part of the processor and has no lights.
-			devices = append(devices, Device{GraphicsCard, pciName(vendor, read(path+"/device")), path})
+			devices = append(devices, Device{GraphicsCard, pciName(vendor, read(path+"/device")), path, pciID(path)})
 		}
 	}
 	return devices
+}
+
+func pciID(path string) string {
+	id := func(name string) string { return strings.TrimPrefix(read(path+"/"+name), "0x") }
+	return "pci " + id("vendor") + ":" + id("device") + " " + id("subsystem_vendor") + ":" + id("subsystem_device")
 }
 
 // pciName looks up a device in the PCI ID database.
@@ -153,11 +159,11 @@ func usbDevices() []Device {
 		}
 		// A wireless receiver stands for the devices connected to it.
 		behind, _ := filepath.Glob(path + "/*:*/*:*:*.*/*:*:*.*/input/input*")
-		if found := inputDevices(behind, path); len(found) > 0 {
+		if found := inputDevices(behind, path, "usb"); len(found) > 0 {
 			devices = append(devices, found...)
 			continue
 		}
-		devices = append(devices, Device{kind, USBName(path), path})
+		devices = append(devices, Device{kind, USBName(path), path, "usb " + read(path+"/idVendor") + ":" + read(path+"/idProduct")})
 	}
 	return devices
 }
@@ -168,11 +174,11 @@ func bluetoothDevices() []Device {
 		// Headphones show up as an input for their buttons, named "(AVRCP)".
 		return read(input+"/id/bustype") != "0005" || strings.Contains(read(input+"/name"), "AVRCP")
 	})
-	return inputDevices(inputs, "")
+	return inputDevices(inputs, "", "bluetooth")
 }
 
 // inputDevices turns input nodes into devices, one per name.
-func inputDevices(inputs []string, path string) []Device {
+func inputDevices(inputs []string, path, bus string) []Device {
 	var devices []Device
 	for _, input := range inputs {
 		name := read(input + "/name")
@@ -184,7 +190,7 @@ func inputDevices(inputs []string, path string) []Device {
 			name = strings.TrimSuffix(name, suffix)
 		}
 		if !slices.ContainsFunc(devices, func(d Device) bool { return d.Name == name }) {
-			devices = append(devices, Device{kind, name, path})
+			devices = append(devices, Device{kind, name, path, bus + " " + read(input+"/id/vendor") + ":" + read(input+"/id/product")})
 		}
 	}
 	return devices
