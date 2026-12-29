@@ -35,6 +35,22 @@ func TestAuraReports(t *testing.T) {
 	}
 }
 
+func TestArctisBlack(t *testing.T) {
+	reports := arctisBlack()
+	if len(reports) != 2 {
+		t.Fatalf("got %d reports, want one per half of the screen", len(reports))
+	}
+	for i, r := range reports {
+		header := []byte{0x06, 0x93, byte(i * 64), 0, 64, 64}
+		if len(r) != 1024 || !bytes.HasPrefix(r, header) {
+			t.Errorf("half %d: % X", i, r[:6])
+		}
+		if bytes.ContainsFunc(r[len(header):], func(b rune) bool { return b != 0 }) {
+			t.Errorf("half %d is not black", i)
+		}
+	}
+}
+
 func TestMSIWrites(t *testing.T) {
 	off := [][2]byte{{0x2E, 0}, {0x22, 0x1C}, {0x22, 0x01}}
 	if got := msiWrites(false, false); !slices.Equal(got, off) {

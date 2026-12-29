@@ -46,7 +46,7 @@ var msiCards = map[string]string{
 	"0x2c02:0x5315": "MSI GeForce RTX 5080 Gaming Trio OC",
 }
 
-func findMSIGPU() []Device {
+func findMSIGPU([]string) []Device {
 	cards, _ := filepath.Glob("/sys/bus/pci/devices/*")
 	for _, card := range cards {
 		if readTrim(card+"/vendor") != "0x10de" || readTrim(card+"/subsystem_vendor") != "0x1462" {

@@ -18,13 +18,9 @@ const (
 	arctisReturnUI = 0x95
 )
 
-var arctisProducts = map[uint16]bool{
-	0x12CB: true, 0x12CD: true, 0x12E0: true, 0x12E5: true, 0x225D: true,
-}
-
-func findArctis() []Device {
+func findArctis(usb []string) []Device {
 	for _, n := range hidNodes() {
-		if n.vendor == 0x1038 && arctisProducts[n.product] && n.iface == 4 {
+		if matchesUSB(usb, n.id) && n.iface == 4 {
 			return []Device{&Arctis{n}}
 		}
 	}
@@ -40,21 +36,31 @@ func (a *Arctis) Info() Info {
 
 func (a *Arctis) Access() error { return a.node.access() }
 
+// Snapshot is empty: the station draws its own screen again when told to.
 func (a *Arctis) Snapshot(context.Context) (json.RawMessage, error) { return nil, nil }
 
 // Dark draws a black picture; on an OLED that means no light at all.
 func (a *Arctis) Dark(context.Context) error {
 	return a.node.send(func(f *os.File) error {
-		// The 128x64 screen is drawn as two halves of 64x64.
-		for _, x := range []byte{0, 64} {
-			report := make([]byte, 1024)
-			copy(report, []byte{arctisReport, arctisDraw, x, 0, 64, 64})
+		for _, report := range arctisBlack() {
 			if err := sendFeature(f, report); err != nil {
 				return err
 			}
 		}
 		return nil
 	})
+}
+
+// arctisBlack returns the reports that draw a black picture.
+func arctisBlack() [][]byte {
+	var reports [][]byte
+	// The 128x64 screen is drawn as two halves of 64x64.
+	for _, x := range []byte{0, 64} {
+		report := make([]byte, 1024)
+		copy(report, []byte{arctisReport, arctisDraw, x, 0, 64, 64})
+		reports = append(reports, report)
+	}
+	return reports
 }
 
 func (a *Arctis) Restore(context.Context, json.RawMessage) error {

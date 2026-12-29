@@ -13,10 +13,10 @@ import (
 
 // hidNode is a /dev/hidraw node along with the USB details needed to pick it.
 type hidNode struct {
-	path            string // in /dev
-	usb             string // sysfs directory of the USB device
-	vendor, product uint16
-	iface           int
+	path  string // in /dev
+	usb   string // sysfs directory of the USB device
+	id    string // USB ID, "vendor:product"
+	iface int
 }
 
 func hidNodes() []hidNode {
@@ -38,7 +38,7 @@ func hidNodes() []hidNode {
 				iface, usb = int(n), filepath.Dir(usbInterface)
 			}
 		}
-		nodes = append(nodes, hidNode{"/dev/" + filepath.Base(entry), usb, vendor, product, iface})
+		nodes = append(nodes, hidNode{"/dev/" + filepath.Base(entry), usb, fmt.Sprintf("%04x:%04x", vendor, product), iface})
 	}
 	return nodes
 }
@@ -105,3 +105,6 @@ func resolve(path string) string {
 	}
 	return path
 }
+
+// usbID returns the "vendor:product" ID of the USB device at a sysfs directory.
+func usbID(path string) string { return readTrim(path+"/idVendor") + ":" + readTrim(path+"/idProduct") }

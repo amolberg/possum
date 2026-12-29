@@ -155,6 +155,23 @@ func TestSleepAndWakeWithOwnServer(t *testing.T) {
 	}
 }
 
+func TestTry(t *testing.T) {
+	possum := newRGBTest(t)
+	messages := 0
+	if err := possum.Try(t.Context(), "debug-keyboard", 0, func(string) { messages++ }); err != nil {
+		t.Fatal(err)
+	}
+	if messages != 2 {
+		t.Errorf("%d messages", messages)
+	}
+	if st, _ := possum.Store.Load(); st != nil {
+		t.Errorf("state is left over: %+v", st)
+	}
+	if err := possum.Try(t.Context(), "no-such-device", 0, func(string) {}); err == nil {
+		t.Error("accepted an unknown device")
+	}
+}
+
 func TestOwnServerOnlyRunsWhenNeeded(t *testing.T) {
 	possum := newRGBTest(t)
 	overview, err := possum.Overview(t.Context())

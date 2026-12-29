@@ -32,20 +32,16 @@ const (
 	deckDefaultBrightness = 75
 )
 
-// deckProducts are the models that share the MK.2 brightness command.
-var deckProducts = map[string]bool{
-	"006c": true, "006d": true, "0080": true, "0084": true, "008f": true, "009a": true,
-}
-
 type deckSnapshot struct {
 	// Pages maps the D-Bus path of each deck to the page it was showing.
 	Pages map[dbus.ObjectPath]string `json:"pages,omitempty"`
 }
 
-func findStreamDeck() []Device {
+// All supported models share the MK.2 brightness command.
+func findStreamDeck(ids []string) []Device {
 	usbs, _ := filepath.Glob("/sys/bus/usb/devices/*")
 	for _, usb := range usbs {
-		if readTrim(usb+"/idVendor") == "0fd9" && deckProducts[readTrim(usb+"/idProduct")] {
+		if matchesUSB(ids, usbID(usb)) {
 			return []Device{&StreamDeck{resolve(usb)}}
 		}
 	}

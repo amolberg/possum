@@ -1,6 +1,6 @@
 # Maintainer: amolberg
 pkgname=possum-git
-pkgver=0.3.0
+pkgver=0.4.0
 pkgrel=1
 pkgdesc='Make a running PC look like it is off: no lights, no monitors, still reachable'
 arch=(x86_64 aarch64)
@@ -25,7 +25,12 @@ sha256sums=(SKIP)
 
 pkgver() {
   cd possum
-  git describe --long --tags --match 'v*' | sed 's/^v//;s/-/.r/;s/-/./'
+  # The fallback is for shallow clones, which have no tags.
+  (
+    set -o pipefail
+    git describe --long --tags --match 'v*' 2>/dev/null | sed 's/^v//;s/-/.r/;s/-/./' ||
+      printf '0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+  )
 }
 
 build() {

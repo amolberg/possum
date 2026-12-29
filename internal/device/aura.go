@@ -30,13 +30,9 @@ const (
 	auraChannels = 5
 )
 
-var auraProducts = map[uint16]bool{
-	0x18F3: true, 0x1939: true, 0x19AF: true, 0x1AA6: true, 0x1BED: true,
-}
-
-func findAura() []Device {
+func findAura(usb []string) []Device {
 	for _, n := range hidNodes() {
-		if n.vendor == 0x0B05 && auraProducts[n.product] {
+		if matchesUSB(usb, n.id) {
 			return []Device{&Aura{n}}
 		}
 	}
