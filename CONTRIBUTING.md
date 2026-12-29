@@ -21,6 +21,7 @@ go through a branch.
 | `internal/app` | the order in which things happen when going dark and waking up |
 | `internal/device` | one driver per kind of device |
 | `internal/display` | monitors |
+| `internal/input` | notices someone at the keyboard or mouse, and hides that from the desktop |
 | `internal/openrgb` | client for OpenRGB's SDK protocol, and its server |
 | `internal/hardware` | finds all hardware, supported or not |
 | `internal/session` | lock screen and suspend, through systemd-logind |

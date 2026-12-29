@@ -13,8 +13,9 @@ Linux. People often send their agent here with a request like "install possum" o
 3. For everything listed as "not supported", ask whether it has lights at all.
    Many mice, webcams and audio interfaces don't.
 4. If something does, offer to add support for it, as described below.
-5. Explain how to wake the PC before they try it: **type the password and press
-   Enter**, even though the screen is dark. Suggest `possum sleep --for 30s` as a
+5. Explain how to wake the PC before they try it: **keep moving the mouse or
+   tapping keys** until the lock screen appears, then unlock it. If it stays
+   dark, typing the password and pressing Enter works too. Suggest `possum sleep --for 30s` as a
    first try. Never run `possum sleep` without telling the user first: it locks
    their session and turns off their screens.
 

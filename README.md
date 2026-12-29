@@ -24,10 +24,19 @@ possum lights off         # motherboard and graphics card lighting off for good
 
 ### Waking up
 
-At the PC, **type your password and press Enter**, as on the lock screen you
-can't see. Nothing else wakes it, though monitors in standby light up for a
-moment when the mouse is moved. Over SSH, use `possum wake`; the session stays
-locked.
+At the PC, **keep moving the mouse or tapping keys for about two seconds**. The
+lock screen appears; unlock it and everything else comes back too. A single bump
+does nothing, and after a minute without input the PC plays dead again. What you
+type before the lock screen appears is ignored.
+
+Over SSH, use `possum wake`; the session stays locked.
+
+For this, possum has to be allowed to read your keyboard and mouse. It only
+looks at when they are used, not at what you type. The device rules of OpenRGB
+and of some vendors' software already allow it for many devices. For the others,
+the desktop decides: any input lights up monitors in standby for a moment, and
+if it goes on, they stay on. Monitors that were powered off instead stay dark,
+but typing the password still wakes the PC.
 
 ### Choosing what goes dark
 

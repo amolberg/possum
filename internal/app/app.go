@@ -19,6 +19,7 @@ import (
 	"github.com/amolberg/possum/internal/config"
 	"github.com/amolberg/possum/internal/device"
 	"github.com/amolberg/possum/internal/display"
+	"github.com/amolberg/possum/internal/input"
 	"github.com/amolberg/possum/internal/session"
 	"github.com/amolberg/possum/internal/state"
 )
@@ -331,7 +332,8 @@ func (a *App) tryDark(ctx context.Context, id string) (name string, err error) {
 }
 
 // Watch runs in the background while playing dead. It keeps the system from
-// suspending, keeps the monitors off, and wakes the PC when the user unlocks it or the time is up.
+// suspending, keeps the monitors off unless someone wants to unlock the PC, and
+// wakes the PC when that happened or the time is up.
 func (a *App) Watch(ctx context.Context, wakeAfter time.Duration) error {
 	if inhibitor, err := session.Inhibit(ctx); err == nil {
 		defer inhibitor.Close()
@@ -339,8 +341,14 @@ func (a *App) Watch(ctx context.Context, wakeAfter time.Duration) error {
 	waitCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	wake := make(chan struct{}, 2)
+	var in *input.Inputs // only if there is a lock screen to show
 	if a.Config.Lock {
 		if desktop, err := session.Desktop(ctx); err == nil {
+			if a.Config.Monitors {
+				in = input.Open()
+				defer in.Close()
+				in.Hold()
+			}
 			go func() {
 				// Also wake if watching fails, or the user would have no way
 				// left to do it.
@@ -352,6 +360,7 @@ func (a *App) Watch(ctx context.Context, wakeAfter time.Duration) error {
 	if wakeAfter > 0 {
 		time.AfterFunc(wakeAfter, func() { wake <- struct{}{} })
 	}
+	screen := screen{app: a, in: in}
 	// Often enough to beat most monitors, which need a second to light up.
 	recheck := time.NewTicker(300 * time.Millisecond)
 	defer recheck.Stop()
@@ -360,22 +369,13 @@ func (a *App) Watch(ctx context.Context, wakeAfter time.Duration) error {
 		case <-ctx.Done():
 			return nil
 		case <-wake:
+			if in != nil {
+				in.Close()
+			}
 			return a.Wake(ctx)
 		case <-recheck.C:
-			a.keepDark(ctx)
+			screen.check(ctx)
 		}
-	}
-}
-
-// keepDark turns monitors off again that lit up because of some input.
-func (a *App) keepDark(ctx context.Context) {
-	unlock, err := a.Store.Lock()
-	if err != nil {
-		return
-	}
-	defer unlock()
-	if st, err := a.Store.Load(); err == nil && st.Asleep() {
-		display.KeepOff(ctx, st.Monitors)
 	}
 }
 

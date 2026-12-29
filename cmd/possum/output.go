@@ -90,7 +90,7 @@ func printSettings(w io.Writer, possum *app.App) {
 	}
 	cfg := possum.Config
 	fmt.Fprintf(w, "%-15s  %-5s  %s\n", "lock", word(cfg.Lock, "on", "off"),
-		"on: lock the session, typing the password wakes the PC   off: only \"possum wake\" does")
+		"on: lock the session, unlocking it wakes the PC   off: only \"possum wake\" does")
 	fmt.Fprintf(w, "%-15s  %-5s  %s\n", "monitors", word(cfg.Monitors, "dark", "leave"), "dark: turn monitors off   leave: keep all of them on")
 	if openrgb.Installed() {
 		fmt.Fprintf(w, "%-15s  %-5s  %s\n", "openrgb", word(cfg.OpenRGB, "on", "off"), "on: also turn off devices that only OpenRGB can control")
