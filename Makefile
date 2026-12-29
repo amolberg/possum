@@ -25,11 +25,14 @@ install: build
 	install -Dm644 packaging/udev/60-possum.rules "$(DESTDIR)$(LIBDIR)/udev/rules.d/60-possum.rules"
 	install -Dm644 LICENSE "$(DESTDIR)$(DATADIR)/licenses/possum/LICENSE"
 
-# Builds an Arch package of the last commit into build/.
+# Builds an Arch package of the last commit into build/. The PKGBUILD is copied
+# because makepkg writes the version into it.
 package:
+	rm -rf build/aur
 	mkdir -p build
-	cd packaging/aur && POSSUM_SOURCE="file://$(CURDIR)" BUILDDIR=/tmp/possum-makepkg SRCDEST=/tmp/possum-makepkg \
-		PKGDEST="$(CURDIR)/build" makepkg --force --cleanbuild --clean
+	cp -r packaging/aur build/aur
+	cd build/aur && POSSUM_SOURCE="file://$(CURDIR)" PKGDEST="$(CURDIR)/build" makepkg --force
+	rm -rf build/aur
 
 clean:
 	rm -rf build
