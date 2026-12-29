@@ -36,8 +36,9 @@ Usage:
   possum gui            open the settings window
   possum version
 
-To wake the PC while sitting at it, type your password and press Enter, as on
-the lock screen. From elsewhere, run "possum wake", for example over SSH.
+To wake the PC while sitting at it, keep moving the mouse or tapping keys until
+the lock screen appears, and unlock it. From elsewhere, run "possum wake", for
+example over SSH.
 
 Options for sleep:
   --confirm         ask first, in a dialog window

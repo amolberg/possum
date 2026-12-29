@@ -26,8 +26,8 @@ const (
 
 // Config mirrors config.toml. Every setting is optional.
 type Config struct {
-	// Lock locks the session while playing dead. Unlocking it, by typing the
-	// password on the dark PC, is what wakes everything up again.
+	// Lock locks the session while playing dead. Unlocking it is
+	// what wakes everything up again.
 	Lock bool `toml:"lock"`
 	// Monitors is false to leave all monitors on, whatever Devices says.
 	Monitors bool `toml:"monitors"`
@@ -108,7 +108,7 @@ func (c Config) encode() []byte {
 	var b strings.Builder
 	fmt.Fprintf(&b, `# Settings for possum. "possum set" and the settings window rewrite this file.
 
-# Lock the session; typing the password then wakes the PC.
+# Lock the session; unlocking it then wakes the PC.
 lock = %v
 # Turn monitors off.
 monitors = %v

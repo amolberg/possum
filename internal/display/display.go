@@ -3,7 +3,8 @@
 // The preferred way is DDC/CI, the monitor's own control channel, because then
 // moving the mouse doesn't light anything up. Monitors that can't be woken
 // through DDC/CI are put in standby by the desktop instead (DPMS). That always
-// works, but any input wakes them, so KeepOff has to be called now and then.
+// works, but any input wakes them, so LitUp has to be checked now and then.
+// Package input hides most input from the desktop, but not always all of it.
 package display
 
 import (
@@ -122,8 +123,8 @@ func Off(ctx context.Context, monitors []Monitor) error {
 	return err
 }
 
-// KeepOff puts monitors back in standby if some input woke them.
-func KeepOff(ctx context.Context, monitors []Monitor) error {
+// LitUp reports whether some input woke monitors that were in standby.
+func LitUp(monitors []Monitor) bool {
 	for _, m := range monitors {
 		if m.Method != Standby {
 			continue
@@ -131,12 +132,15 @@ func KeepOff(ctx context.Context, monitors []Monitor) error {
 		states, _ := filepath.Glob("/sys/class/drm/card*-" + m.Name + "/dpms")
 		for _, state := range states {
 			if data, _ := os.ReadFile(state); strings.TrimSpace(string(data)) == "On" {
-				return dpms(ctx, "off")
+				return true
 			}
 		}
 	}
-	return nil
+	return false
 }
+
+// StandbyAgain puts monitors that LitUp back in standby.
+func StandbyAgain(ctx context.Context) error { return dpms(ctx, "off") }
 
 // On turns the monitors back on.
 func On(ctx context.Context, monitors []Monitor) error {

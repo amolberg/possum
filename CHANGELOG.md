@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Changed: a bump of the mouse or a single key no longer lights anything up.
+  Keep going for about two seconds to get the lock screen, which goes dark again
+  after a minute without input
+- Fixed: monitors in standby flashed while typing the password, and letters got
+  lost
+
 ## 0.4.0
 
 - `possum try` to turn off a single device for a few seconds

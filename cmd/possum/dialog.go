@@ -33,7 +33,10 @@ func confirmSleep(ctx context.Context, cfg config.Config) (bool, error) {
 	if !cfg.Monitors {
 		what = "all lights turn off. The monitors stay on"
 	}
-	how := "To wake it, type your password and press Enter."
+	how := "To wake it, keep moving the mouse or tapping keys, then unlock it."
+	if !cfg.Monitors {
+		how = "To wake it, unlock it."
+	}
 	if !cfg.Lock {
 		how = "To wake it, run \"possum wake\", for example over SSH."
 	}

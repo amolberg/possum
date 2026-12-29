@@ -113,7 +113,7 @@ Kirigami.ApplicationWindow {
                 }
                 text: root.overview.asleep ? "Your PC is playing dead" : "Your PC is awake"
                 description: root.overview.lock
-                    ? "To wake it up again, type your password and press Enter, even though the screen is dark."
+                    ? "To wake it up again, keep moving the mouse or tapping keys until the lock screen appears, then unlock it."
                     : "To wake it up again, run “possum wake”, for example over SSH."
                 textItem.font.weight: Font.DemiBold
                 descriptionItem.wrapMode: Text.WordWrap
